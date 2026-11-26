@@ -1,0 +1,8 @@
+.map {
+    width: 100%;
+    height: 750px;
+}
+
+.maplibregl-canvas:focus {
+    outline: none;
+}

@@ -1,0 +1,9 @@
+.coordinate-control {
+    min-width: 190px;
+    padding: 5px 8px;
+    color: #333;
+    font: 12px/20px "Helvetica Neue", Arial, Helvetica, sans-serif;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    white-space: nowrap;
+}
