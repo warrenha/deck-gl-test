@@ -10,7 +10,7 @@ import './Map.css'
 
 import type { LngLatBoundsLike } from 'maplibre-gl'
 
-const EnglishChannelBounds: LngLatBoundsLike = [[-6.5, 48.2], [4.5, 52.2]]
+const englishChannelBounds: LngLatBoundsLike = [[-6.5, 48.2], [4.5, 52.2]]
 
 setWorkerUrl(workerUrl)
 
@@ -24,7 +24,7 @@ function Map() {
         const instance = new MapLibreMap({
             container: container.current,
             style: 'https://tiles.openwaters.io/seamap/style.json',
-            bounds: EnglishChannelBounds,
+            bounds: englishChannelBounds,
             fitBoundsOptions: { padding: 24 },
             cooperativeGestures: true
         })

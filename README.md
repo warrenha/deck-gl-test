@@ -1,0 +1,38 @@
+# deck-gl-test
+
+TypeScript pnpm workspace containing the map frontend, API, and command-line tool.
+
+## Workspaces
+
+- `deck-gl-app` — Vite, React, MapLibre, and deck.gl frontend
+- `deck-gl-api` — Node.js HTTP API
+- `deck-gl-tool` — Node.js command-line tool
+
+## Commands
+
+Install all workspace dependencies from the repository root:
+
+```sh
+pnpm install
+```
+
+Run an individual workspace:
+
+```sh
+pnpm dev:app
+pnpm dev:api
+pnpm dev:tool
+```
+
+Build or type-check every workspace:
+
+```sh
+pnpm build
+pnpm typecheck
+```
+
+The API listens on port `3001` by default and exposes `GET /health`.
+
+## PostgreSQL and PostGIS
+
+The tracked Docker Compose configuration is in [`docker`](docker/README.md). It builds an ARM64-compatible PostgreSQL 18 image with PostGIS. Its password and database volume are intentionally excluded from Git.

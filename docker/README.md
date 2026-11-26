@@ -1,0 +1,43 @@
+# PostgreSQL and PostGIS
+
+The image is built from the official ARM64-compatible PostgreSQL image and installs PostGIS from the PostgreSQL Apt Repository. The PostGIS extension is enabled automatically when a new database volume is initialized.
+
+Create the local environment file and replace the example password:
+
+```sh
+cd docker
+cp .env.example .env
+```
+
+Start PostgreSQL:
+
+```sh
+docker compose up -d
+```
+
+Check its status and logs:
+
+```sh
+docker compose ps
+docker compose logs -f postgres
+```
+
+Stop the container without deleting its data:
+
+```sh
+docker compose down
+```
+
+The database is available only on the host at `127.0.0.1:5432`. Its data is stored in the Docker named volume `deck-gl-test_postgres-data` and is not part of the Git repository.
+
+Verify PostGIS:
+
+```sh
+docker compose exec postgres psql -U deck_gl -d deck_gl -c "SELECT PostGIS_Full_Version();"
+```
+
+Initialization scripts only run when the database volume is empty. If PostgreSQL was already started before PostGIS was added, enable the extension in the existing database:
+
+```sh
+docker compose exec postgres psql -U deck_gl -d deck_gl -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+```

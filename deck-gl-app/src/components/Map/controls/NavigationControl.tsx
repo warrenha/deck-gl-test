@@ -1,17 +1,17 @@
-import { FullscreenControl as MapLibreFullscreenControl } from 'maplibre-gl'
+import { NavigationControl as MapLibreNavigationControl } from 'maplibre-gl'
 import { useEffect } from 'react'
 
 import type { Map as MapLibreMap } from 'maplibre-gl'
 
-type Props = {
+type NavigationControlProps = {
     map: MapLibreMap
 }
 
-function FullscreenControl(props: Props) {
+function NavigationControl(props: NavigationControlProps) {
     const { map } = props
 
     useEffect(() => {
-        const control = new MapLibreFullscreenControl()
+        const control = new MapLibreNavigationControl({ visualizePitch: true })
 
         map.addControl(control, 'top-right')
 
@@ -23,4 +23,4 @@ function FullscreenControl(props: Props) {
     return null
 }
 
-export default FullscreenControl
+export default NavigationControl

@@ -1,19 +1,19 @@
-import { NavigationControl as MapLibreNavigationControl } from 'maplibre-gl'
+import { ScaleControl as MapLibreScaleControl } from 'maplibre-gl'
 import { useEffect } from 'react'
 
 import type { Map as MapLibreMap } from 'maplibre-gl'
 
-type Props = {
+type ScaleControlProps = {
     map: MapLibreMap
 }
 
-function NavigationControl(props: Props) {
+function ScaleControl(props: ScaleControlProps) {
     const { map } = props
 
     useEffect(() => {
-        const control = new MapLibreNavigationControl({ visualizePitch: true })
+        const control = new MapLibreScaleControl({ unit: 'nautical' })
 
-        map.addControl(control, 'top-right')
+        map.addControl(control, 'bottom-left')
 
         return () => {
             if (map.hasControl(control)) map.removeControl(control)
@@ -23,4 +23,4 @@ function NavigationControl(props: Props) {
     return null
 }
 
-export default NavigationControl
+export default ScaleControl

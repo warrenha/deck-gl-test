@@ -1,6 +1,8 @@
 import Map from './components/Map/Map'
 
-function App() {
+import type { ReactElement } from 'react'
+
+function App(): ReactElement {
     return (
         <main>
             <h1 className="page-title">MapLibre + deck.gl example</h1>

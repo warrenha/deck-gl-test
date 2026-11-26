@@ -4,7 +4,7 @@ import './CoordinateControl.css'
 
 import type { IControl, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
 
-type Props = {
+type CoordinateControlProps = {
     map: MapLibreMap
 }
 
@@ -49,7 +49,7 @@ class CoordinateDisplay implements IControl {
     }
 }
 
-function CoordinateControl(props: Props) {
+function CoordinateControl(props: CoordinateControlProps) {
     const { map } = props
 
     useEffect(() => {

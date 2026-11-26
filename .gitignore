@@ -1,8 +1,5 @@
-node_modules
-.pnpm-store
-dist
-dist-ssr
-*.local
-*.log
-.DS_Store
-
+node_modules/
+dist/
+*.tsbuildinfo
+.pnpm-store/
+docker/.env

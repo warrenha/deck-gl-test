@@ -5,11 +5,11 @@ import ScaleControl from './ScaleControl'
 
 import type { Map as MapLibreMap } from 'maplibre-gl'
 
-type Props = {
+type MapControlsProps = {
     map: MapLibreMap
 }
 
-function MapControls(props: Props) {
+function MapControls(props: MapControlsProps) {
     const { map } = props
 
     return (
