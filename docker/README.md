@@ -23,6 +23,12 @@ Apply the application database migration:
 
 The script uses `.env` through Docker Compose and applies `deck-gl-api/migrations/001_create_ais_schema.sql`. To apply a different SQL file, pass its path as the first argument.
 
+Check the tables created in the `ais` schema:
+
+```sh
+./check-schema.sh
+```
+
 Check its status and logs:
 
 ```sh
