@@ -15,6 +15,14 @@ Start PostgreSQL:
 docker compose up -d
 ```
 
+Apply the application database migration:
+
+```sh
+./apply-migration.sh
+```
+
+The script uses `.env` through Docker Compose and applies `deck-gl-api/migrations/001_create_ais_schema.sql`. To apply a different SQL file, pass its path as the first argument.
+
 Check its status and logs:
 
 ```sh
