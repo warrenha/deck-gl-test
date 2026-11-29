@@ -6,7 +6,7 @@ TypeScript pnpm workspace containing the map frontend, API, and command-line too
 
 - `deck-gl-app` — Vite, React, MapLibre, and deck.gl frontend
 - `deck-gl-api` — Node.js HTTP API
-- `deck-gl-tool` — Node.js command-line tool
+- `ais-websocket-db-tool` — Node.js command-line tool
 
 ## Commands
 
@@ -23,6 +23,9 @@ pnpm dev:app
 pnpm dev:api
 pnpm dev:tool
 ```
+
+The AIS tool's database setup and bounded-run options are documented in
+[`ais-websocket-db-tool/README.md`](ais-websocket-db-tool/README.md).
 
 Build or type-check every workspace:
 

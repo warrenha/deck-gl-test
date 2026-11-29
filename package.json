@@ -6,7 +6,7 @@
   "scripts": {
     "dev:app": "pnpm --filter deck-gl-app dev",
     "dev:api": "pnpm --filter deck-gl-api dev",
-    "dev:tool": "pnpm --filter deck-gl-tool dev",
+    "dev:tool": "pnpm --filter ais-websocket-db-tool dev",
     "build": "pnpm --recursive build",
     "typecheck": "pnpm --recursive typecheck"
   },

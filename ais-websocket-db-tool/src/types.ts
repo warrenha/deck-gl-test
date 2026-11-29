@@ -1,0 +1,66 @@
+export type BoundingBox = [number, number, number, number]
+
+export type Config = {
+    databaseUrl: string
+    openWatersUrl: string
+    boundingBox: BoundingBox
+}
+
+export type CliOptions = {
+    help: boolean
+    minutes?: number
+}
+
+export type OpenWatersEvent = {
+    type: 'event'
+    id: string
+    time: string
+    source?: string
+    station?: string
+    mmsi: number | string
+    msg_type: string
+    lat?: number
+    lon?: number
+    message: Record<string, unknown>
+}
+
+export type PositionData = {
+    mmsi: string
+    observedAt: Date
+    voyageDate: string
+    latitude: number
+    longitude: number
+    speedOverGround: number | null
+    courseOverGround: number | null
+    trueHeading: number | null
+    navigationalStatus: number | null
+}
+
+export type StaticData = {
+    mmsi: string
+    observedAt: Date
+    voyageDate: string
+    imo: string | null
+    name: string | null
+    callSign: string | null
+    shipType: number | null
+    lengthMetres: number | null
+    beamMetres: number | null
+    draughtMetres: number | null
+    dimensionToBowMetres: number | null
+    dimensionToSternMetres: number | null
+    dimensionToPortMetres: number | null
+    dimensionToStarboardMetres: number | null
+    destination: string | null
+    etaRaw: string | null
+    etaResolved: Date | null
+}
+
+export type IngestionStats = {
+    frames: number
+    ignored: number
+    invalid: number
+    positions: number
+    duplicatePositions: number
+    staticUpdates: number
+}

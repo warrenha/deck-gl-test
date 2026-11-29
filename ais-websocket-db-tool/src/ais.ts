@@ -1,0 +1,186 @@
+import type { OpenWatersEvent, PositionData, StaticData } from './types.js'
+
+const AcceptedMessageTypes = new Set(['PositionReport', 'ShipStaticData'])
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const asFiniteNumber = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null
+
+const asInteger = (value: unknown): number | null => {
+    const number = asFiniteNumber(value)
+    return number !== null && Number.isInteger(number) ? number : null
+}
+
+const asTrimmedString = (value: unknown): string | null => {
+    if (typeof value !== 'string') return null
+
+    const text = value.trim()
+    return text.length > 0 ? text : null
+}
+
+const asPositiveNumber = (value: unknown): number | null => {
+    const number = asFiniteNumber(value)
+    return number !== null && number > 0 ? number : null
+}
+
+const normalizeMmsi = (value: number | string): string | null => {
+    const mmsi = String(value).trim()
+
+    if (!/^\d{1,9}$/.test(mmsi)) return null
+    return mmsi.padStart(9, '0')
+}
+
+const parseTime = (value: string): Date | null => {
+    const time = new Date(value)
+    return Number.isNaN(time.getTime()) ? null : time
+}
+
+const getVoyageDate = (time: Date): string => time.toISOString().slice(0, 10)
+
+const normalizeCourse = (value: unknown): number | null => {
+    const course = asFiniteNumber(value)
+    return course !== null && course >= 0 && course < 360 ? course : null
+}
+
+const normalizeHeading = (value: unknown): number | null => {
+    const heading = asInteger(value)
+    return heading !== null && heading >= 0 && heading <= 359 ? heading : null
+}
+
+const normalizeSpeed = (value: unknown): number | null => {
+    const speed = asFiniteNumber(value)
+    return speed !== null && speed >= 0 && speed < 102.3 ? speed : null
+}
+
+const normalizeEta = (value: unknown, observedAt: Date): { raw: string | null, resolved: Date | null } => {
+    if (!isRecord(value)) return { raw: null, resolved: null }
+
+    const month = asInteger(value.Month)
+    const day = asInteger(value.Day)
+    const hour = asInteger(value.Hour)
+    const minute = asInteger(value.Minute)
+
+    if (
+        month === null || month < 1 || month > 12 ||
+        day === null || day < 1 || day > 31 ||
+        hour === null || hour < 0 || hour > 23 ||
+        minute === null || minute < 0 || minute > 59
+    ) {
+        return { raw: null, resolved: null }
+    }
+
+    const raw = `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ` +
+        `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+    let year = observedAt.getUTCFullYear()
+    let resolved = new Date(Date.UTC(year, month - 1, day, hour, minute))
+
+    if (
+        resolved.getUTCMonth() !== month - 1 ||
+        resolved.getUTCDate() !== day ||
+        resolved.getUTCHours() !== hour ||
+        resolved.getUTCMinutes() !== minute
+    ) {
+        return { raw, resolved: null }
+    }
+
+    if (resolved < observedAt) {
+        year += 1
+        resolved = new Date(Date.UTC(year, month - 1, day, hour, minute))
+    }
+
+    return { raw, resolved }
+}
+
+export function parseOpenWatersEvent(frame: string): OpenWatersEvent | null {
+    let value: unknown
+
+    try {
+        value = JSON.parse(frame)
+    } catch {
+        return null
+    }
+
+    if (!isRecord(value) || value.type !== 'event') return null
+    if (typeof value.id !== 'string' || typeof value.time !== 'string') return null
+    if (typeof value.mmsi !== 'number' && typeof value.mmsi !== 'string') return null
+    if (typeof value.msg_type !== 'string' || !isRecord(value.message)) return null
+
+    return value as OpenWatersEvent
+}
+
+export function isOpenWatersControlFrame(frame: string): boolean {
+    try {
+        const value: unknown = JSON.parse(frame)
+        return isRecord(value) && typeof value.type === 'string' && value.type !== 'event'
+    } catch {
+        return false
+    }
+}
+
+export function isAcceptedMessageType(messageType: string): boolean {
+    return AcceptedMessageTypes.has(messageType)
+}
+
+export function getPositionData(event: OpenWatersEvent): PositionData | null {
+    if (event.msg_type !== 'PositionReport') return null
+
+    const mmsi = normalizeMmsi(event.mmsi)
+    const observedAt = parseTime(event.time)
+    const latitude = asFiniteNumber(event.lat ?? event.message.Latitude)
+    const longitude = asFiniteNumber(event.lon ?? event.message.Longitude)
+
+    if (!mmsi || !observedAt || latitude === null || longitude === null) return null
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null
+
+    return {
+        mmsi,
+        observedAt,
+        voyageDate: getVoyageDate(observedAt),
+        latitude,
+        longitude,
+        speedOverGround: normalizeSpeed(event.message.Sog),
+        courseOverGround: normalizeCourse(event.message.Cog),
+        trueHeading: normalizeHeading(event.message.TrueHeading),
+        navigationalStatus: asInteger(event.message.NavigationalStatus)
+    }
+}
+
+export function getStaticData(event: OpenWatersEvent): StaticData | null {
+    if (event.msg_type !== 'ShipStaticData') return null
+
+    const mmsi = normalizeMmsi(event.mmsi)
+    const observedAt = parseTime(event.time)
+
+    if (!mmsi || !observedAt) return null
+
+    const dimensions = isRecord(event.message.Dimension) ? event.message.Dimension : {}
+    const bow = asPositiveNumber(dimensions.A)
+    const stern = asPositiveNumber(dimensions.B)
+    const port = asPositiveNumber(dimensions.C)
+    const starboard = asPositiveNumber(dimensions.D)
+    const imoNumber = asInteger(event.message.ImoNumber)
+    const shipType = asInteger(event.message.Type)
+    const eta = normalizeEta(event.message.Eta, observedAt)
+
+    return {
+        mmsi,
+        observedAt,
+        voyageDate: getVoyageDate(observedAt),
+        imo: imoNumber !== null && imoNumber > 0 ? String(imoNumber) : null,
+        name: asTrimmedString(event.message.Name),
+        callSign: asTrimmedString(event.message.CallSign),
+        shipType: shipType !== null && shipType >= 0 && shipType <= 99 ? shipType : null,
+        lengthMetres: bow !== null && stern !== null ? bow + stern : null,
+        beamMetres: port !== null && starboard !== null ? port + starboard : null,
+        draughtMetres: asPositiveNumber(event.message.MaximumStaticDraught),
+        dimensionToBowMetres: bow,
+        dimensionToSternMetres: stern,
+        dimensionToPortMetres: port,
+        dimensionToStarboardMetres: starboard,
+        destination: asTrimmedString(event.message.Destination),
+        etaRaw: eta.raw,
+        etaResolved: eta.resolved
+    }
+}

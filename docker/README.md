@@ -19,6 +19,7 @@ Apply the application database migration:
 
 ```sh
 ./apply-migration.sh
+./apply-migration.sh ../deck-gl-api/migrations/002_add_position_event_id.sql
 ```
 
 The script uses `.env` through Docker Compose and applies `deck-gl-api/migrations/001_create_ais_schema.sql`. To apply a different SQL file, pass its path as the first argument.

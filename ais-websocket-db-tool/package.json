@@ -1,5 +1,5 @@
 {
-  "name": "deck-gl-tool",
+  "name": "ais-websocket-db-tool",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,7 +11,13 @@
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
+    "@types/pg": "^8.20.0",
+    "@types/ws": "^8.18.1",
     "tsx": "^4.21.0",
     "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "pg": "^8.22.0",
+    "ws": "^8.20.0"
   }
 }

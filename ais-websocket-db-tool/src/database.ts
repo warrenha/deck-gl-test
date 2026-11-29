@@ -1,0 +1,231 @@
+import { Pool } from 'pg'
+
+import type { OpenWatersEvent, PositionData, StaticData } from './types.js'
+import type { PoolClient } from 'pg'
+
+type VoyageRow = {
+    id: string
+}
+
+const rollback = async (client: PoolClient): Promise<void> => {
+    try {
+        await client.query('ROLLBACK')
+    } catch {
+        // Preserve the original database error.
+    }
+}
+
+export class Database {
+    private readonly pool: Pool
+
+    constructor(databaseUrl: string) {
+        this.pool = new Pool({ connectionString: databaseUrl, max: 4 })
+    }
+
+    async verifySchema(): Promise<void> {
+        const result = await this.pool.query<{ position_report: string | null, has_event_id: boolean }>(`
+            SELECT
+                to_regclass('ais.position_report')::text AS position_report,
+                EXISTS (
+                    SELECT 1
+                    FROM information_schema.columns
+                    WHERE table_schema = 'ais'
+                      AND table_name = 'position_report'
+                      AND column_name = 'event_id'
+                ) AS has_event_id
+        `)
+        const schema = result.rows[0]
+
+        if (!schema?.position_report) {
+            throw new Error('AIS schema is missing; apply migration 001_create_ais_schema.sql')
+        }
+
+        if (!schema.has_event_id) {
+            throw new Error('Position event ID is missing; apply migration 002_add_position_event_id.sql')
+        }
+    }
+
+    async savePosition(event: OpenWatersEvent, position: PositionData): Promise<boolean> {
+        const client = await this.pool.connect()
+
+        try {
+            await client.query('BEGIN')
+            await this.upsertPlaceholderVessel(client, position.mmsi)
+            const voyageId = await this.upsertVoyage(client, position.mmsi, position.voyageDate)
+            const result = await client.query(`
+                INSERT INTO ais.position_report (
+                    event_id,
+                    voyage_id,
+                    position,
+                    speed_over_ground_knots,
+                    course_over_ground_degrees,
+                    true_heading_degrees,
+                    navigational_status,
+                    source,
+                    station,
+                    message_type,
+                    observed_at,
+                    raw_message
+                )
+                VALUES (
+                    $1,
+                    $2,
+                    ST_SetSRID(ST_MakePoint($3, $4), 4326),
+                    $5,
+                    $6,
+                    $7,
+                    $8,
+                    $9,
+                    $10,
+                    $11,
+                    $12,
+                    $13::jsonb
+                )
+                ON CONFLICT (event_id) DO NOTHING
+            `, [
+                event.id,
+                voyageId,
+                position.longitude,
+                position.latitude,
+                position.speedOverGround,
+                position.courseOverGround,
+                position.trueHeading,
+                position.navigationalStatus,
+                event.source ?? null,
+                event.station ?? null,
+                event.msg_type,
+                position.observedAt,
+                JSON.stringify(event)
+            ])
+
+            await client.query('COMMIT')
+            return result.rowCount === 1
+        } catch (error) {
+            await rollback(client)
+            throw error
+        } finally {
+            client.release()
+        }
+    }
+
+    async saveStaticData(data: StaticData): Promise<void> {
+        const client = await this.pool.connect()
+
+        try {
+            await client.query('BEGIN')
+            await client.query(`
+                INSERT INTO ais.vessel (
+                    mmsi,
+                    imo,
+                    name,
+                    call_sign,
+                    kind,
+                    ais_class,
+                    ship_type,
+                    length_metres,
+                    beam_metres,
+                    draught_metres,
+                    dimension_to_bow_metres,
+                    dimension_to_stern_metres,
+                    dimension_to_port_metres,
+                    dimension_to_starboard_metres
+                )
+                VALUES ($1, $2, $3, $4, 'vessel', 'A', $5, $6, $7, $8, $9, $10, $11, $12)
+                ON CONFLICT (mmsi) DO UPDATE SET
+                    imo = COALESCE(EXCLUDED.imo, ais.vessel.imo),
+                    name = COALESCE(EXCLUDED.name, ais.vessel.name),
+                    call_sign = COALESCE(EXCLUDED.call_sign, ais.vessel.call_sign),
+                    kind = 'vessel',
+                    ais_class = 'A',
+                    ship_type = COALESCE(EXCLUDED.ship_type, ais.vessel.ship_type),
+                    length_metres = COALESCE(EXCLUDED.length_metres, ais.vessel.length_metres),
+                    beam_metres = COALESCE(EXCLUDED.beam_metres, ais.vessel.beam_metres),
+                    draught_metres = COALESCE(EXCLUDED.draught_metres, ais.vessel.draught_metres),
+                    dimension_to_bow_metres = COALESCE(
+                        EXCLUDED.dimension_to_bow_metres,
+                        ais.vessel.dimension_to_bow_metres
+                    ),
+                    dimension_to_stern_metres = COALESCE(
+                        EXCLUDED.dimension_to_stern_metres,
+                        ais.vessel.dimension_to_stern_metres
+                    ),
+                    dimension_to_port_metres = COALESCE(
+                        EXCLUDED.dimension_to_port_metres,
+                        ais.vessel.dimension_to_port_metres
+                    ),
+                    dimension_to_starboard_metres = COALESCE(
+                        EXCLUDED.dimension_to_starboard_metres,
+                        ais.vessel.dimension_to_starboard_metres
+                    ),
+                    updated_at = now()
+            `, [
+                data.mmsi,
+                data.imo,
+                data.name,
+                data.callSign,
+                data.shipType,
+                data.lengthMetres,
+                data.beamMetres,
+                data.draughtMetres,
+                data.dimensionToBowMetres,
+                data.dimensionToSternMetres,
+                data.dimensionToPortMetres,
+                data.dimensionToStarboardMetres
+            ])
+            await this.upsertVoyage(
+                client,
+                data.mmsi,
+                data.voyageDate,
+                data.destination,
+                data.etaRaw,
+                data.etaResolved
+            )
+            await client.query('COMMIT')
+        } catch (error) {
+            await rollback(client)
+            throw error
+        } finally {
+            client.release()
+        }
+    }
+
+    async close(): Promise<void> {
+        await this.pool.end()
+    }
+
+    private async upsertPlaceholderVessel(client: PoolClient, mmsi: string): Promise<void> {
+        await client.query(`
+            INSERT INTO ais.vessel (mmsi, kind, ais_class)
+            VALUES ($1, 'vessel', 'A')
+            ON CONFLICT (mmsi) DO UPDATE SET
+                kind = 'vessel',
+                ais_class = 'A',
+                updated_at = now()
+        `, [mmsi])
+    }
+
+    private async upsertVoyage(
+        client: PoolClient,
+        mmsi: string,
+        voyageDate: string,
+        destination: string | null = null,
+        etaRaw: string | null = null,
+        etaResolved: Date | null = null
+    ): Promise<string> {
+        const result = await client.query<VoyageRow>(`
+            INSERT INTO ais.vessel_voyage (mmsi, voyage_date, destination, eta_raw, eta_resolved)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (mmsi, voyage_date) DO UPDATE SET
+                destination = COALESCE(EXCLUDED.destination, ais.vessel_voyage.destination),
+                eta_raw = COALESCE(EXCLUDED.eta_raw, ais.vessel_voyage.eta_raw),
+                eta_resolved = COALESCE(EXCLUDED.eta_resolved, ais.vessel_voyage.eta_resolved),
+                updated_at = now()
+            RETURNING id
+        `, [mmsi, voyageDate, destination, etaRaw, etaResolved])
+
+        const voyage = result.rows[0]
+
+        if (!voyage) throw new Error(`Unable to create voyage for MMSI ${mmsi} on ${voyageDate}`)
+        return voyage.id
+    }
+}

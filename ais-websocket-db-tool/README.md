@@ -1,0 +1,46 @@
+# AIS WebSocket database tool
+
+This tool subscribes to the OpenWaters native AIS WebSocket, keeps Class A
+position and static-data messages, and writes them to the PostGIS database.
+
+Create its local environment file and set the PostgreSQL password:
+
+```sh
+cp ais-websocket-db-tool/.env.example ais-websocket-db-tool/.env
+```
+
+Apply both migrations from the `docker` directory:
+
+```sh
+cd docker
+./apply-migration.sh
+./apply-migration.sh ../deck-gl-api/migrations/002_add_position_event_id.sql
+cd ..
+```
+
+Run for two minutes from the repository root:
+
+```sh
+pnpm dev:tool -- --minutes 2
+```
+
+The shorter positional form is also supported:
+
+```sh
+pnpm dev:tool -- 2
+```
+
+If the duration is omitted, the tool runs until `Ctrl-C`. The default bounding
+box covers the English Channel and can be changed in `.env`.
+
+After the run, inspect the row counts on `kudamono` with:
+
+```sh
+cd docker
+docker compose exec postgres psql -U deck_gl -d deck_gl -c \
+    "SELECT 'vessels' AS item, count(*) FROM ais.vessel
+     UNION ALL
+     SELECT 'voyages', count(*) FROM ais.vessel_voyage
+     UNION ALL
+     SELECT 'positions', count(*) FROM ais.position_report;"
+```
