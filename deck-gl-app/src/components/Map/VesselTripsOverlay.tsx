@@ -1,4 +1,4 @@
-import { MapLibreOverlay, PathLayer, TripsLayer } from 'deck.gl'
+import { MapLibreOverlay, TripsLayer } from 'deck.gl'
 import { useEffect } from 'react'
 
 import type { PickingInfo } from 'deck.gl'
@@ -20,20 +20,9 @@ const Colors: [number, number, number][] = [
 ]
 
 const AnimationDurationMilliseconds = 30_000
+const TrailFraction = 0.25
 
 const getColor = (trip: VesselTrip): [number, number, number] => Colors[trip.mmsi % Colors.length]!
-
-const createCompletePathsLayer = (voyages: VesselTrip[]) => new PathLayer<VesselTrip>({
-    id: 'complete-vessel-voyages',
-    data: voyages,
-    getPath: (trip) => trip.waypoints.map((point) => point.coordinates),
-    getColor,
-    widthMinPixels: 2,
-    capRounded: true,
-    jointRounded: true,
-    opacity: 0.2,
-    pickable: false
-})
 
 const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
     let start = Number.POSITIVE_INFINITY
@@ -57,7 +46,7 @@ const createLayer = (voyages: VesselTrip[], currentTime: number, trailLength: nu
     getColor,
     currentTime,
     trailLength,
-    fadeTrail: false,
+    fadeTrail: true,
     widthMinPixels: 3,
     capRounded: true,
     jointRounded: true,
@@ -72,11 +61,10 @@ function VesselTripsOverlay(props: Props) {
         const [start, end] = getTimeRange(voyages)
         const hasVoyages = Number.isFinite(start) && Number.isFinite(end)
         const range = hasVoyages ? Math.max(end - start, 1) : 1
-        const trailLength = range + 1
-        const completePathsLayer = createCompletePathsLayer(voyages)
+        const trailLength = Math.max(60, range * TrailFraction)
         const overlay = new MapLibreOverlay({
             interleaved: false,
-            layers: hasVoyages ? [completePathsLayer, createLayer(voyages, start, trailLength)] : [],
+            layers: hasVoyages ? [createLayer(voyages, start, trailLength)] : [],
             getTooltip: ({ object }: PickingInfo<VesselTrip>) => {
                 if (!object) return null
 
@@ -95,7 +83,7 @@ function VesselTripsOverlay(props: Props) {
                 AnimationDurationMilliseconds
             const currentTime = start + range * progress
 
-            overlay.setProps({ layers: [completePathsLayer, createLayer(voyages, currentTime, trailLength)] })
+            overlay.setProps({ layers: [createLayer(voyages, currentTime, trailLength)] })
             animationFrame = requestAnimationFrame(animate)
         }
 
