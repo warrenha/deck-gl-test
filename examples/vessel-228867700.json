@@ -1,0 +1,43 @@
+/*
+ * curl \
+ *    -H 'User-Agent: deck-gl-test/0.1 (your-email@example.com)' \
+ *    https://ais.openwaters.io/v1/vessels/228867700
+ */
+{
+    "attribution":{
+        "aisstream":"Open Waters AIS (https://openwaters.io/ais/). aisstream.io"
+    },
+    "geometry":{
+        "coordinates":[
+            0.5581616666666667,
+            49.91305666666666
+        ],
+        "type":"Point"
+    },
+    "id":228867700,
+    "properties":{
+        "beam":6,
+        "callsign":"FYAR",
+        "cog":249.8,
+        "first_seen":"2026-08-25T14:17:24Z",
+        "flag":"FR",
+        "heading":249,
+        "kind":"vessel",
+        "length":32,
+        "mmsi":228867700,
+        "msg_type":"PositionReport",
+        "name":"FRENCH WARSHIP ARE",
+        "nav_status":0,
+        "near":"Saint-Valery-en-Caux, France",
+        "seen":"2026-11-30T13:02:08Z",
+        "sog":12.4,
+        "source":"aisstream",
+        "station":"aisstream",
+        "to_bow":32,
+        "to_port":0,
+        "to_starboard":6,
+        "to_stern":0,
+        "type":35
+    },
+    "type":"Feature"
+}

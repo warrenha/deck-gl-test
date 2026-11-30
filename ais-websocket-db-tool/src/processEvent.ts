@@ -1,6 +1,7 @@
 import {
     getPositionData,
     getStaticData,
+    hasEventId,
     isAcceptedMessageType,
     isOpenWatersControlFrame,
     parseOpenWatersEvent
@@ -34,6 +35,11 @@ export class EventProcessor {
         const position = getPositionData(event)
 
         if (position) {
+            if (!hasEventId(event)) {
+                this.stats.ignored += 1
+                return
+            }
+
             const inserted = await this.database.savePosition(event, position)
 
             if (inserted) this.stats.positions += 1

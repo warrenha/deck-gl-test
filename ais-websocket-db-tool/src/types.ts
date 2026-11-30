@@ -13,7 +13,7 @@ export type CliOptions = {
 
 export type OpenWatersEvent = {
     type: 'event'
-    id: string
+    id?: string
     time: string
     source?: string
     station?: string
@@ -22,6 +22,10 @@ export type OpenWatersEvent = {
     lat?: number
     lon?: number
     message: Record<string, unknown>
+}
+
+export type IdentifiedOpenWatersEvent = OpenWatersEvent & {
+    id: string
 }
 
 export type PositionData = {

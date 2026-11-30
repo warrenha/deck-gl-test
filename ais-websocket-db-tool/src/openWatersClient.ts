@@ -37,7 +37,8 @@ const streamOnce = async (options: StreamOptions): Promise<void> => {
         socket.on('open', () => {
             socket.send(JSON.stringify({
                 type: 'subscribe',
-                bbox: [options.boundingBox]
+                bbox: [options.boundingBox],
+                snapshot: true
             }))
         })
 

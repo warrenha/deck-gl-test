@@ -1,0 +1,61 @@
+/*
+ * curl \
+ *    -H 'User-Agent: deck-gl-test/0.1 (your-email@example.com)' \
+ *    https://ais.openwaters.io/v1/vessels/205110000
+ */
+{
+  "attribution": {
+    "aishub": "Open Waters AIS (https://openwaters.io/ais/). AISHub (https://www.aishub.net)"
+  },
+  "geometry": {
+    "coordinates": [
+      2.92814,
+      51.23019166666666
+    ],
+    "type": "Point"
+  },
+  "id": 205110000,
+  "properties": {
+    "beam": 9,
+    "callsign": "ORBG",
+    "destination": "OST",
+    "draught": 3.6,
+    "eta": "11-23 05:00",
+    "first_seen": "2026-08-20T18:08:51Z",
+    "flag": "BE",
+    "heading": 147,
+    "imo": 8424927,
+    "kind": "vessel",
+    "length": 51,
+    "mmsi": 205110000,
+    "msg_type": "PositionReport",
+    "name": "LOODSBOOT 7 PILOT",
+    "nav_status": 0,
+    "near": "Ostend, Belgium",
+    "seen": "2026-11-30T13:00:44Z",
+    "sog": 0,
+    "source": "aishub",
+    "station": "aishub",
+    "to_bow": 17,
+    "to_port": 3,
+    "to_starboard": 6,
+    "to_stern": 34,
+    "type": 50,
+      "particulars": {
+      "year_built": 1978,
+      "commons_category": "https://commons.wikimedia.org/wiki/Category:IMO_8424927"
+    },
+    "provenance": {
+      "commons_category": "wikidata",
+      "year_built": "wikidata"
+    },
+    "sources": {
+      "wikidata": {
+        "credit": "Wikidata",
+        "license": "CC0-1.0",
+        "url": "https://www.wikidata.org/wiki/Q114351158"
+      }
+    }
+  },
+  "type": "Feature"
+}

@@ -1,6 +1,6 @@
 import { Pool } from 'pg'
 
-import type { OpenWatersEvent, PositionData, StaticData } from './types.js'
+import type { IdentifiedOpenWatersEvent, PositionData, StaticData } from './types.js'
 import type { PoolClient } from 'pg'
 
 type VoyageRow = {
@@ -66,7 +66,7 @@ export class Database {
         }
     }
 
-    async savePosition(event: OpenWatersEvent, position: PositionData): Promise<boolean> {
+    async savePosition(event: IdentifiedOpenWatersEvent, position: PositionData): Promise<boolean> {
         const client = await this.pool.connect()
 
         try {

@@ -1,7 +1,8 @@
 # AIS WebSocket database tool
 
-This tool subscribes to the OpenWaters native AIS WebSocket, keeps Class A
-position and static-data messages, and writes them to the PostGIS database.
+This tool subscribes to the OpenWaters native AIS WebSocket, requests an initial
+snapshot, keeps Class A position and static-data messages, and writes them to
+the PostGIS database.
 
 Create its local environment file and set the PostgreSQL password:
 

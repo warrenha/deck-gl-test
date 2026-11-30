@@ -1,4 +1,9 @@
-import type { OpenWatersEvent, PositionData, StaticData } from './types.js'
+import type {
+    IdentifiedOpenWatersEvent,
+    OpenWatersEvent,
+    PositionData,
+    StaticData
+} from './types.js'
 
 const AcceptedMessageTypes = new Set(['PositionReport', 'ShipStaticData'])
 
@@ -99,11 +104,16 @@ export function parseOpenWatersEvent(frame: string): OpenWatersEvent | null {
     }
 
     if (!isRecord(value) || value.type !== 'event') return null
-    if (typeof value.id !== 'string' || typeof value.time !== 'string') return null
+    if (value.id !== undefined && typeof value.id !== 'string') return null
+    if (typeof value.time !== 'string') return null
     if (typeof value.mmsi !== 'number' || !Number.isInteger(value.mmsi)) return null
     if (typeof value.msg_type !== 'string' || !isRecord(value.message)) return null
 
     return value as OpenWatersEvent
+}
+
+export function hasEventId(event: OpenWatersEvent): event is IdentifiedOpenWatersEvent {
+    return typeof event.id === 'string' && event.id.length > 0
 }
 
 export function isOpenWatersControlFrame(frame: string): boolean {
