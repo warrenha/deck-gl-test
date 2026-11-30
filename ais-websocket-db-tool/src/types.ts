@@ -1,4 +1,6 @@
 export type BoundingBox = [number, number, number, number]
+export type AisClass = 'A' | 'B' | null
+export type TargetKind = 'vessel' | 'aton' | 'base' | 'sar' | 'gear'
 
 export type Config = {
     databaseUrl: string
@@ -30,6 +32,9 @@ export type IdentifiedOpenWatersEvent = OpenWatersEvent & {
 
 export type PositionData = {
     mmsi: number
+    kind: TargetKind
+    aisClass: AisClass
+    name: string | null
     observedAt: Date
     voyageDate: string
     latitude: number
@@ -42,6 +47,8 @@ export type PositionData = {
 
 export type StaticData = {
     mmsi: number
+    kind: TargetKind
+    aisClass: AisClass
     observedAt: Date
     voyageDate: string
     imo: number | null

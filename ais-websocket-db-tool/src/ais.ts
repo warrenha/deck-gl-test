@@ -4,8 +4,14 @@ import type {
     PositionData,
     StaticData
 } from './types.js'
+import { getMmsiIdentity } from './mmsi.js'
 
-const AcceptedMessageTypes = new Set(['PositionReport', 'ShipStaticData'])
+const AcceptedMessageTypes = new Set([
+    'AidsToNavigationReport',
+    'PositionReport',
+    'ShipStaticData',
+    'StandardSearchAndRescueAircraftReport'
+])
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -130,7 +136,10 @@ export function isAcceptedMessageType(messageType: string): boolean {
 }
 
 export function getPositionData(event: OpenWatersEvent): PositionData | null {
-    if (event.msg_type !== 'PositionReport') return null
+    const isAton = event.msg_type === 'AidsToNavigationReport'
+    const isSarReport = event.msg_type === 'StandardSearchAndRescueAircraftReport'
+
+    if (event.msg_type !== 'PositionReport' && !isAton && !isSarReport) return null
 
     const mmsi = normalizeMmsi(event.mmsi)
     const observedAt = parseTime(event.time)
@@ -140,16 +149,27 @@ export function getPositionData(event: OpenWatersEvent): PositionData | null {
     if (!mmsi || !observedAt || latitude === null || longitude === null) return null
     if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null
 
+    const identity = getMmsiIdentity(mmsi)
+    const name = isAton
+        ? [event.message.Name, event.message.NameExtension]
+            .map(asTrimmedString)
+            .filter((part): part is string => part !== null)
+            .join(' ') || null
+        : null
+
     return {
         mmsi,
+        kind: isAton ? 'aton' : isSarReport ? 'sar' : identity.kind,
+        aisClass: isAton || isSarReport ? null : identity.aisClass,
+        name,
         observedAt,
         voyageDate: getVoyageDate(observedAt),
         latitude,
         longitude,
-        speedOverGround: normalizeSpeed(event.message.Sog),
-        courseOverGround: normalizeCourse(event.message.Cog),
-        trueHeading: normalizeHeading(event.message.TrueHeading),
-        navigationalStatus: asInteger(event.message.NavigationalStatus)
+        speedOverGround: isAton ? null : normalizeSpeed(event.message.Sog),
+        courseOverGround: isAton ? null : normalizeCourse(event.message.Cog),
+        trueHeading: isAton ? null : normalizeHeading(event.message.TrueHeading),
+        navigationalStatus: isAton ? null : asInteger(event.message.NavigationalStatus)
     }
 }
 
@@ -160,6 +180,8 @@ export function getStaticData(event: OpenWatersEvent): StaticData | null {
     const observedAt = parseTime(event.time)
 
     if (!mmsi || !observedAt) return null
+
+    const identity = getMmsiIdentity(mmsi)
 
     const dimensions = isRecord(event.message.Dimension) ? event.message.Dimension : {}
     const bow = asPositiveNumber(dimensions.A)
@@ -175,6 +197,8 @@ export function getStaticData(event: OpenWatersEvent): StaticData | null {
 
     return {
         mmsi,
+        kind: identity.kind,
+        aisClass: identity.aisClass,
         observedAt,
         voyageDate: getVoyageDate(observedAt),
         imo: imoNumber > 0 ? imoNumber : null,

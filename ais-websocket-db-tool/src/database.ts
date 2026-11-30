@@ -71,7 +71,7 @@ export class Database {
 
         try {
             await client.query('BEGIN')
-            await this.upsertPlaceholderVessel(client, position.mmsi)
+            await this.upsertPlaceholderVessel(client, position)
             const voyageId = await this.upsertVoyage(client, position.mmsi, position.voyageDate)
             const result = await client.query(`
                 INSERT INTO ais.position_report (
@@ -151,13 +151,13 @@ export class Database {
                     dimension_to_port_metres,
                     dimension_to_starboard_metres
                 )
-                VALUES ($1, $2, $3, $4, 'vessel', 'A', $5, $6, $7, $8, $9, $10, $11, $12)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
                 ON CONFLICT (mmsi) DO UPDATE SET
                     imo = COALESCE(EXCLUDED.imo, ais.vessel.imo),
                     name = COALESCE(EXCLUDED.name, ais.vessel.name),
                     call_sign = COALESCE(EXCLUDED.call_sign, ais.vessel.call_sign),
-                    kind = 'vessel',
-                    ais_class = 'A',
+                    kind = EXCLUDED.kind,
+                    ais_class = EXCLUDED.ais_class,
                     ship_type = COALESCE(EXCLUDED.ship_type, ais.vessel.ship_type),
                     length_metres = COALESCE(EXCLUDED.length_metres, ais.vessel.length_metres),
                     beam_metres = COALESCE(EXCLUDED.beam_metres, ais.vessel.beam_metres),
@@ -184,6 +184,8 @@ export class Database {
                 data.imo,
                 data.name,
                 data.callSign,
+                data.kind,
+                data.aisClass,
                 data.shipType,
                 data.lengthMetres,
                 data.beamMetres,
@@ -214,15 +216,16 @@ export class Database {
         await this.pool.end()
     }
 
-    private async upsertPlaceholderVessel(client: PoolClient, mmsi: number): Promise<void> {
+    private async upsertPlaceholderVessel(client: PoolClient, position: PositionData): Promise<void> {
         await client.query(`
-            INSERT INTO ais.vessel (mmsi, kind, ais_class)
-            VALUES ($1, 'vessel', 'A')
+            INSERT INTO ais.vessel (mmsi, name, kind, ais_class)
+            VALUES ($1, $2, $3, $4)
             ON CONFLICT (mmsi) DO UPDATE SET
-                kind = 'vessel',
-                ais_class = 'A',
+                name = COALESCE(EXCLUDED.name, ais.vessel.name),
+                kind = EXCLUDED.kind,
+                ais_class = EXCLUDED.ais_class,
                 updated_at = now()
-        `, [mmsi])
+        `, [position.mmsi, position.name, position.kind, position.aisClass])
     }
 
     private async upsertVoyage(

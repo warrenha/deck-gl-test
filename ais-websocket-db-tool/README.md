@@ -18,6 +18,7 @@ cd docker
 ./apply-migration.sh ../deck-gl-api/migrations/002_add_position_event_id.sql
 ./apply-migration.sh ../deck-gl-api/migrations/003_convert_vessel_identifiers_to_integers.sql
 ./apply-migration.sh ../deck-gl-api/migrations/004_drop_unused_vessel_metadata.sql
+./apply-migration.sh ../deck-gl-api/migrations/005_classify_special_mmsi.sql
 cd ..
 ```
 
