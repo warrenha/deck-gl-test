@@ -44,8 +44,9 @@ The voyages response contains one trip per daily vessel voyage with at least two
 is expressed as seconds from the response's `timeOrigin`, ready for deck.gl's `TripsLayer` without passing large Unix
 timestamps to the GPU.
 
-The frontend displays those voyages as animated deck.gl tracks. It uses `http://localhost:3001` by default; copy
-`deck-gl-app/.env.example` to `deck-gl-app/.env` and change `VITE_API_URL` when the API runs on another host.
+The frontend animates those voyages once and then holds the complete deck.gl tracks on the map; its Replay button restarts the
+animation. It uses `http://localhost:3001` by default; copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and change
+`VITE_API_URL` when the API runs on another host.
 
 ## PostgreSQL and PostGIS
 

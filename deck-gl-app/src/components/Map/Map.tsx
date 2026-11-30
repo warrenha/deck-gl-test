@@ -21,6 +21,7 @@ function Map() {
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const [date, setDate] = useState(today)
+    const [replay, setReplay] = useState(0)
     const { voyages, loading, error } = useVoyages(date)
 
     useEffect(() => {
@@ -48,11 +49,12 @@ function Map() {
                 error={error}
                 voyageCount={voyages.length}
                 onDateChange={setDate}
+                onReplay={() => setReplay((value) => value + 1)}
             />
             <div className="map" ref={container} />
             {map && (
                 <>
-                    <VesselTripsOverlay map={map} voyages={voyages} />
+                    <VesselTripsOverlay map={map} voyages={voyages} replay={replay} />
                     <MapControls map={map} />
                 </>
             )}
