@@ -4,6 +4,9 @@ This tool subscribes to the OpenWaters native AIS WebSocket, requests an initial
 snapshot, keeps Class A position and static-data messages, and writes them to
 the PostGIS database.
 
+Vessel flags are derived from the MMSI's ITU Maritime Identification Digits
+using the `ais.mid_country` database table.
+
 Create its local environment file and set the PostgreSQL password:
 
 ```sh
@@ -19,6 +22,7 @@ cd docker
 ./apply-migration.sh ../deck-gl-api/migrations/003_convert_vessel_identifiers_to_integers.sql
 ./apply-migration.sh ../deck-gl-api/migrations/004_drop_unused_vessel_metadata.sql
 ./apply-migration.sh ../deck-gl-api/migrations/005_classify_special_mmsi.sql
+./apply-migration.sh ../deck-gl-api/migrations/006_create_mid_country.sql
 cd ..
 ```
 

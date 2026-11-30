@@ -34,6 +34,7 @@ export type PositionData = {
     mmsi: number
     kind: TargetKind
     aisClass: AisClass
+    mid: number
     name: string | null
     observedAt: Date
     voyageDate: string
@@ -49,6 +50,7 @@ export type StaticData = {
     mmsi: number
     kind: TargetKind
     aisClass: AisClass
+    mid: number
     observedAt: Date
     voyageDate: string
     imo: number | null

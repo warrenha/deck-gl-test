@@ -27,6 +27,7 @@ export class Database {
             position_report: string | null
             has_event_id: boolean
             has_numeric_identifiers: boolean
+            has_mid_country: boolean
         }>(`
             SELECT
                 to_regclass('ais.position_report')::text AS position_report,
@@ -46,7 +47,8 @@ export class Database {
                         ('ais', 'vessel_voyage', 'mmsi')
                     )
                     AND data_type = 'integer'
-                ) AS has_numeric_identifiers
+                ) AS has_numeric_identifiers,
+                to_regclass('ais.mid_country') IS NOT NULL AS has_mid_country
         `)
         const schema = result.rows[0]
 
@@ -64,6 +66,10 @@ export class Database {
                 '003_convert_vessel_identifiers_to_integers.sql'
             )
         }
+
+        if (!schema.has_mid_country) {
+            throw new Error('MID country lookup is missing; apply migration 006_create_mid_country.sql')
+        }
     }
 
     async savePosition(event: IdentifiedOpenWatersEvent, position: PositionData): Promise<boolean> {
@@ -75,48 +81,20 @@ export class Database {
             const voyageId = await this.upsertVoyage(client, position.mmsi, position.voyageDate)
             const result = await client.query(`
                 INSERT INTO ais.position_report (
-                    event_id,
-                    voyage_id,
-                    position,
-                    speed_over_ground_knots,
-                    course_over_ground_degrees,
-                    true_heading_degrees,
-                    navigational_status,
-                    source,
-                    station,
-                    message_type,
-                    observed_at,
-                    raw_message
+                    event_id, voyage_id, position, speed_over_ground_knots,
+                    course_over_ground_degrees, true_heading_degrees, navigational_status,
+                    source, station, message_type, observed_at, raw_message
                 )
                 VALUES (
-                    $1,
-                    $2,
-                    ST_SetSRID(ST_MakePoint($3, $4), 4326),
-                    $5,
-                    $6,
-                    $7,
-                    $8,
-                    $9,
-                    $10,
-                    $11,
-                    $12,
-                    $13::jsonb
+                    $1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326), $5, $6, $7,
+                    $8, $9, $10, $11, $12, $13::jsonb
                 )
                 ON CONFLICT (event_id) DO NOTHING
             `, [
-                event.id,
-                voyageId,
-                position.longitude,
-                position.latitude,
-                position.speedOverGround,
-                position.courseOverGround,
-                position.trueHeading,
-                position.navigationalStatus,
-                event.source ?? null,
-                event.station ?? null,
-                event.msg_type,
-                position.observedAt,
-                JSON.stringify(event)
+                event.id, voyageId, position.longitude, position.latitude,
+                position.speedOverGround, position.courseOverGround, position.trueHeading,
+                position.navigationalStatus, event.source ?? null, event.station ?? null,
+                event.msg_type, position.observedAt, JSON.stringify(event)
             ])
 
             await client.query('COMMIT')
@@ -142,6 +120,7 @@ export class Database {
                     call_sign,
                     kind,
                     ais_class,
+                    flag,
                     ship_type,
                     length_metres,
                     beam_metres,
@@ -151,13 +130,18 @@ export class Database {
                     dimension_to_port_metres,
                     dimension_to_starboard_metres
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                VALUES (
+                    $1, $2, $3, $4, $5, $6,
+                    (SELECT country_code FROM ais.mid_country WHERE mid = $7),
+                    $8, $9, $10, $11, $12, $13, $14, $15
+                )
                 ON CONFLICT (mmsi) DO UPDATE SET
                     imo = COALESCE(EXCLUDED.imo, ais.vessel.imo),
                     name = COALESCE(EXCLUDED.name, ais.vessel.name),
                     call_sign = COALESCE(EXCLUDED.call_sign, ais.vessel.call_sign),
                     kind = EXCLUDED.kind,
                     ais_class = EXCLUDED.ais_class,
+                    flag = COALESCE(EXCLUDED.flag, ais.vessel.flag),
                     ship_type = COALESCE(EXCLUDED.ship_type, ais.vessel.ship_type),
                     length_metres = COALESCE(EXCLUDED.length_metres, ais.vessel.length_metres),
                     beam_metres = COALESCE(EXCLUDED.beam_metres, ais.vessel.beam_metres),
@@ -186,6 +170,7 @@ export class Database {
                 data.callSign,
                 data.kind,
                 data.aisClass,
+                data.mid,
                 data.shipType,
                 data.lengthMetres,
                 data.beamMetres,
@@ -218,14 +203,17 @@ export class Database {
 
     private async upsertPlaceholderVessel(client: PoolClient, position: PositionData): Promise<void> {
         await client.query(`
-            INSERT INTO ais.vessel (mmsi, name, kind, ais_class)
-            VALUES ($1, $2, $3, $4)
+            INSERT INTO ais.vessel (mmsi, name, kind, ais_class, flag)
+            VALUES ($1, $2, $3, $4, (
+                SELECT country_code FROM ais.mid_country WHERE mid = $5
+            ))
             ON CONFLICT (mmsi) DO UPDATE SET
                 name = COALESCE(EXCLUDED.name, ais.vessel.name),
                 kind = EXCLUDED.kind,
                 ais_class = EXCLUDED.ais_class,
+                flag = COALESCE(EXCLUDED.flag, ais.vessel.flag),
                 updated_at = now()
-        `, [position.mmsi, position.name, position.kind, position.aisClass])
+        `, [position.mmsi, position.name, position.kind, position.aisClass, position.mid])
     }
 
     private async upsertVoyage(
