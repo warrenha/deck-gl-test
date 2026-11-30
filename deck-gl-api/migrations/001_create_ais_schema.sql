@@ -41,10 +41,6 @@ CREATE TABLE ais.vessel (
     dimension_to_port_metres numeric(7, 2),
     dimension_to_starboard_metres numeric(7, 2),
 
-    particulars jsonb,
-    provenance jsonb,
-    sources jsonb,
-
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
