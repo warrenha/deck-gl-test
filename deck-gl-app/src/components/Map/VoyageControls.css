@@ -7,8 +7,7 @@
     font: 14px/1.4 system-ui, sans-serif;
 }
 
-.voyage-controls input,
-.voyage-controls button {
+.voyage-controls input {
     font: inherit;
 }
 

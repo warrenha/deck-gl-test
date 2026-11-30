@@ -8,7 +8,6 @@ import type { VesselTrip } from '../../types/VesselTrip'
 type Props = {
     map: MapLibreMap
     voyages: VesselTrip[]
-    replay: number
 }
 
 const Colors: [number, number, number][] = [
@@ -67,7 +66,7 @@ const createLayer = (voyages: VesselTrip[], currentTime: number, trailLength: nu
 })
 
 function VesselTripsOverlay(props: Props) {
-    const { map, voyages, replay } = props
+    const { map, voyages } = props
 
     useEffect(() => {
         const [start, end] = getTimeRange(voyages)
@@ -92,11 +91,12 @@ function VesselTripsOverlay(props: Props) {
 
         const animate = (time: number): void => {
             animationStart ??= time
-            const progress = Math.min((time - animationStart) / AnimationDurationMilliseconds, 1)
+            const progress = ((time - animationStart) % AnimationDurationMilliseconds) /
+                AnimationDurationMilliseconds
             const currentTime = start + range * progress
 
             overlay.setProps({ layers: [completePathsLayer, createLayer(voyages, currentTime, trailLength)] })
-            if (progress < 1) animationFrame = requestAnimationFrame(animate)
+            animationFrame = requestAnimationFrame(animate)
         }
 
         if (hasVoyages) animationFrame = requestAnimationFrame(animate)
@@ -105,7 +105,7 @@ function VesselTripsOverlay(props: Props) {
             if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
             if (map.hasControl(overlay)) map.removeControl(overlay)
         }
-    }, [map, voyages, replay])
+    }, [map, voyages])
 
     return null
 }

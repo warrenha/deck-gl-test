@@ -6,7 +6,6 @@ type Props = {
     error: string | null
     voyageCount: number
     onDateChange: (date: string) => void
-    onReplay: () => void
 }
 
 function VoyageControls(props: Props) {
@@ -24,9 +23,6 @@ function VoyageControls(props: Props) {
                 value={date}
                 onChange={(event) => props.onDateChange(event.target.value)}
             />
-            <button type="button" disabled={loading || voyageCount === 0} onClick={props.onReplay}>
-                Replay
-            </button>
             <span className={error ? 'voyage-status voyage-status-error' : 'voyage-status'}>{status}</span>
         </div>
     )

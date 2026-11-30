@@ -45,9 +45,9 @@ is based on when the importer received the report and is expressed as seconds fr
 animation follow the capture session rather than older observation times returned by the initial snapshot, while avoiding
 large Unix timestamps in deck.gl's `TripsLayer`.
 
-The frontend animates those voyages once and then holds the complete deck.gl tracks on the map; its Replay button restarts the
-animation. It uses `http://localhost:3001` by default; copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and change
-`VITE_API_URL` when the API runs on another host.
+The frontend continuously replays the voyages as animated deck.gl tracks, with faint complete routes visible underneath. It
+uses `http://localhost:3001` by default; copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and change `VITE_API_URL` when
+the API runs on another host.
 
 ## PostgreSQL and PostGIS
 
