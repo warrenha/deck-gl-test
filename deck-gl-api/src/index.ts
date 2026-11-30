@@ -1,18 +1,71 @@
 import { createServer } from 'node:http'
 
-const port = Number(process.env.PORT ?? 3001)
+import { loadConfig } from './config.js'
+import { Database } from './database.js'
 
-const server = createServer((request, response) => {
-    if (request.method === 'GET' && request.url === '/health') {
-        response.writeHead(200, { 'content-type': 'application/json' })
-        response.end(JSON.stringify({ status: 'ok' }))
+import type { ServerResponse } from 'node:http'
+
+const DatePattern = /^\d{4}-\d{2}-\d{2}$/
+const config = loadConfig()
+const database = new Database(config.databaseUrl)
+
+const writeJson = (response: ServerResponse, status: number, body: unknown): void => {
+    response.writeHead(status, {
+        'access-control-allow-origin': '*',
+        'content-type': 'application/json'
+    })
+    response.end(JSON.stringify(body))
+}
+
+const isValidDate = (value: string): boolean => {
+    if (!DatePattern.test(value)) return false
+
+    const date = new Date(`${value}T00:00:00.000Z`)
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+const server = createServer(async (request, response) => {
+    const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`)
+
+    if (request.method === 'GET' && url.pathname === '/health') {
+        writeJson(response, 200, { status: 'ok' })
         return
     }
 
-    response.writeHead(404, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({ error: 'Not found' }))
+    if (request.method === 'GET' && url.pathname === '/api/voyages') {
+        const date = url.searchParams.get('date')
+
+        if (!date || !isValidDate(date)) {
+            writeJson(response, 400, { error: 'date must be a valid date in YYYY-MM-DD format' })
+            return
+        }
+
+        try {
+            const voyages = await database.getVoyages(date)
+
+            writeJson(response, 200, {
+                date,
+                timeOrigin: `${date}T00:00:00.000Z`,
+                voyages
+            })
+        } catch (error) {
+            console.error('Unable to load voyages', error)
+            writeJson(response, 500, { error: 'Unable to load voyages' })
+        }
+        return
+    }
+
+    writeJson(response, 404, { error: 'Not found' })
 })
 
-server.listen(port, () => {
-    console.log(`deck-gl-api listening on http://localhost:${port}`)
+const shutdown = async (): Promise<void> => {
+    server.close()
+    await database.close()
+}
+
+process.once('SIGINT', shutdown)
+process.once('SIGTERM', shutdown)
+
+server.listen(config.port, () => {
+    console.log(`deck-gl-api listening on http://localhost:${config.port}`)
 })

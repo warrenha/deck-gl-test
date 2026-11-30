@@ -34,7 +34,14 @@ pnpm build
 pnpm typecheck
 ```
 
-The API listens on port `3001` by default and exposes `GET /health`.
+Copy `deck-gl-api/.env.example` to `deck-gl-api/.env` and set its PostgreSQL connection string before starting the API.
+The API listens on port `3001` by default and exposes:
+
+- `GET /health`
+- `GET /api/voyages?date=YYYY-MM-DD`
+
+The voyages response contains one trip per daily vessel voyage. Each waypoint timestamp is expressed as seconds from the
+response's `timeOrigin`, ready for deck.gl's `TripsLayer` without passing large Unix timestamps to the GPU.
 
 ## PostgreSQL and PostGIS
 
