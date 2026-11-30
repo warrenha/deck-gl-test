@@ -25,12 +25,8 @@ const asPositiveNumber = (value: unknown): number | null => {
     return number !== null && number > 0 ? number : null
 }
 
-const normalizeMmsi = (value: number | string): string | null => {
-    const mmsi = String(value).trim()
-
-    if (!/^\d{1,9}$/.test(mmsi)) return null
-    return mmsi.padStart(9, '0')
-}
+const normalizeMmsi = (value: number): number | null =>
+    Number.isInteger(value) && value >= 100000000 && value <= 999999999 ? value : null
 
 const parseTime = (value: string): Date | null => {
     const time = new Date(value)
@@ -104,7 +100,7 @@ export function parseOpenWatersEvent(frame: string): OpenWatersEvent | null {
 
     if (!isRecord(value) || value.type !== 'event') return null
     if (typeof value.id !== 'string' || typeof value.time !== 'string') return null
-    if (typeof value.mmsi !== 'number' && typeof value.mmsi !== 'string') return null
+    if (typeof value.mmsi !== 'number' || !Number.isInteger(value.mmsi)) return null
     if (typeof value.msg_type !== 'string' || !isRecord(value.message)) return null
 
     return value as OpenWatersEvent
@@ -161,6 +157,9 @@ export function getStaticData(event: OpenWatersEvent): StaticData | null {
     const port = asPositiveNumber(dimensions.C)
     const starboard = asPositiveNumber(dimensions.D)
     const imoNumber = asInteger(event.message.ImoNumber)
+
+    if (imoNumber === null || imoNumber < 0 || imoNumber > 9999999) return null
+
     const shipType = asInteger(event.message.Type)
     const eta = normalizeEta(event.message.Eta, observedAt)
 
@@ -168,7 +167,7 @@ export function getStaticData(event: OpenWatersEvent): StaticData | null {
         mmsi,
         observedAt,
         voyageDate: getVoyageDate(observedAt),
-        imo: imoNumber !== null && imoNumber > 0 ? String(imoNumber) : null,
+        imo: imoNumber > 0 ? imoNumber : null,
         name: asTrimmedString(event.message.Name),
         callSign: asTrimmedString(event.message.CallSign),
         shipType: shipType !== null && shipType >= 0 && shipType <= 99 ? shipType : null,

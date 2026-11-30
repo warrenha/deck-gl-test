@@ -15,6 +15,7 @@ Apply both migrations from the `docker` directory:
 cd docker
 ./apply-migration.sh
 ./apply-migration.sh ../deck-gl-api/migrations/002_add_position_event_id.sql
+./apply-migration.sh ../deck-gl-api/migrations/003_convert_vessel_identifiers_to_integers.sql
 cd ..
 ```
 

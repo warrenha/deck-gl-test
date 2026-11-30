@@ -3,11 +3,11 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE SCHEMA IF NOT EXISTS ais;
 
 CREATE TABLE ais.vessel (
-    mmsi text PRIMARY KEY
-        CHECK (mmsi ~ '^[0-9]{9}$'),
+    mmsi integer PRIMARY KEY
+        CHECK (mmsi BETWEEN 100000000 AND 999999999),
 
-    imo text
-        CHECK (imo IS NULL OR imo ~ '^[0-9]{1,7}$'),
+    imo integer
+        CHECK (imo IS NULL OR imo BETWEEN 1 AND 9999999),
 
     name text,
     call_sign text,
@@ -60,7 +60,7 @@ CREATE INDEX vessel_name_idx
 CREATE TABLE ais.vessel_voyage (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
-    mmsi text NOT NULL
+    mmsi integer NOT NULL
         REFERENCES ais.vessel (mmsi),
 
     voyage_date date NOT NULL,

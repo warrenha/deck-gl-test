@@ -23,7 +23,11 @@ export class Database {
     }
 
     async verifySchema(): Promise<void> {
-        const result = await this.pool.query<{ position_report: string | null, has_event_id: boolean }>(`
+        const result = await this.pool.query<{
+            position_report: string | null
+            has_event_id: boolean
+            has_numeric_identifiers: boolean
+        }>(`
             SELECT
                 to_regclass('ais.position_report')::text AS position_report,
                 EXISTS (
@@ -32,7 +36,17 @@ export class Database {
                     WHERE table_schema = 'ais'
                       AND table_name = 'position_report'
                       AND column_name = 'event_id'
-                ) AS has_event_id
+                ) AS has_event_id,
+                (
+                    SELECT count(*) = 3
+                    FROM information_schema.columns
+                    WHERE (table_schema, table_name, column_name) IN (
+                        ('ais', 'vessel', 'mmsi'),
+                        ('ais', 'vessel', 'imo'),
+                        ('ais', 'vessel_voyage', 'mmsi')
+                    )
+                    AND data_type = 'integer'
+                ) AS has_numeric_identifiers
         `)
         const schema = result.rows[0]
 
@@ -42,6 +56,13 @@ export class Database {
 
         if (!schema.has_event_id) {
             throw new Error('Position event ID is missing; apply migration 002_add_position_event_id.sql')
+        }
+
+        if (!schema.has_numeric_identifiers) {
+            throw new Error(
+                'Numeric vessel identifiers are missing; apply migration ' +
+                '003_convert_vessel_identifiers_to_integers.sql'
+            )
         }
     }
 
@@ -193,7 +214,7 @@ export class Database {
         await this.pool.end()
     }
 
-    private async upsertPlaceholderVessel(client: PoolClient, mmsi: string): Promise<void> {
+    private async upsertPlaceholderVessel(client: PoolClient, mmsi: number): Promise<void> {
         await client.query(`
             INSERT INTO ais.vessel (mmsi, kind, ais_class)
             VALUES ($1, 'vessel', 'A')
@@ -206,7 +227,7 @@ export class Database {
 
     private async upsertVoyage(
         client: PoolClient,
-        mmsi: string,
+        mmsi: number,
         voyageDate: string,
         destination: string | null = null,
         etaRaw: string | null = null,

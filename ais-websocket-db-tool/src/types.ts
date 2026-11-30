@@ -17,7 +17,7 @@ export type OpenWatersEvent = {
     time: string
     source?: string
     station?: string
-    mmsi: number | string
+    mmsi: number
     msg_type: string
     lat?: number
     lon?: number
@@ -25,7 +25,7 @@ export type OpenWatersEvent = {
 }
 
 export type PositionData = {
-    mmsi: string
+    mmsi: number
     observedAt: Date
     voyageDate: string
     latitude: number
@@ -37,10 +37,10 @@ export type PositionData = {
 }
 
 export type StaticData = {
-    mmsi: string
+    mmsi: number
     observedAt: Date
     voyageDate: string
-    imo: string | null
+    imo: number | null
     name: string | null
     callSign: string | null
     shipType: number | null
