@@ -6,7 +6,8 @@ const ContourColor = '#d8e8f0'
 const hideLayerIds = ['soundings',
     'restricted-areas', 'restricted-areas-fill',
     'cables-pipes', 'transport-rail:outline', 'ferry',
-    'landmarks', 'harhours']
+    'landmarks', 'harhours',
+    'label-water']
 
 export function applySeaMapStyleOverrides(map: MapLibreMap): void {
     if (map.getLayer('depth-areas')) {
