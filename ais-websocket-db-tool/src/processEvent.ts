@@ -13,11 +13,14 @@ import type { IngestionStats } from './types.js'
 export class EventProcessor {
     constructor(
         private readonly database: Database,
-        private readonly stats: IngestionStats
+        private readonly stats: IngestionStats,
+        private readonly onProgress: () => void = () => undefined
     ) {}
 
     async process(frame: string): Promise<void> {
         this.stats.frames += 1
+
+        if (this.stats.frames % 100 === 0) this.onProgress()
 
         const event = parseOpenWatersEvent(frame)
 

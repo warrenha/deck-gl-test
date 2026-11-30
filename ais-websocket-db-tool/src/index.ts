@@ -35,11 +35,25 @@ const main = async (): Promise<void> => {
         duplicatePositions: 0,
         staticUpdates: 0
     }
-    const processor = new EventProcessor(database, stats)
     let durationTimer: NodeJS.Timeout | undefined
+    let progressLineActive = false
+
+    const writeProgress = (): void => {
+        process.stdout.write('.')
+        progressLineActive = true
+    }
+
+    const endProgressLine = (): void => {
+        if (!progressLineActive) return
+        process.stdout.write('\n')
+        progressLineActive = false
+    }
+
+    const processor = new EventProcessor(database, stats, writeProgress)
 
     const stop = (reason: string): void => {
         if (controller.signal.aborted) return
+        endProgressLine()
         console.log(`Stopping: ${reason}`)
         controller.abort()
     }
@@ -69,6 +83,7 @@ const main = async (): Promise<void> => {
     } finally {
         if (durationTimer) clearTimeout(durationTimer)
         await database.close()
+        endProgressLine()
         console.log(`Finished: ${formatStats(stats)}`)
     }
 }
