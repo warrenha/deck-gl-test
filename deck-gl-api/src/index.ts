@@ -41,12 +41,12 @@ const server = createServer(async (request, response) => {
         }
 
         try {
-            const voyages = await database.getVoyages(date)
+            const result = await database.getVoyages(date)
 
             writeJson(response, 200, {
                 date,
-                timeOrigin: `${date}T00:00:00.000Z`,
-                voyages
+                timeOrigin: result.timeOrigin,
+                voyages: result.voyages
             })
         } catch (error) {
             console.error('Unable to load voyages', error)

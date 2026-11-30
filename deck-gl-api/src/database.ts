@@ -9,7 +9,7 @@ type VoyageRow = {
     destination: string | null
     longitude: number
     latitude: number
-    timestamp: number
+    received_at: Date
 }
 
 type Waypoint = {
@@ -27,6 +27,11 @@ export type VesselTrip = {
     waypoints: Waypoint[]
 }
 
+export type VoyageResult = {
+    timeOrigin: string
+    voyages: VesselTrip[]
+}
+
 export class Database {
     private readonly pool: Pool
 
@@ -34,29 +39,50 @@ export class Database {
         this.pool = new Pool({ connectionString: databaseUrl, max: 4 })
     }
 
-    async getVoyages(date: string): Promise<VesselTrip[]> {
+    async getVoyages(date: string): Promise<VoyageResult> {
         const result = await this.pool.query<VoyageRow>(`
+            WITH voyage_reports AS (
+                SELECT
+                    voyage.id::text AS voyage_id,
+                    voyage.mmsi,
+                    vessel.name,
+                    vessel.flag,
+                    vessel.ship_type,
+                    voyage.destination,
+                    ST_X(report.position)::double precision AS longitude,
+                    ST_Y(report.position)::double precision AS latitude,
+                    report.received_at,
+                    report.id AS report_id,
+                    count(*) OVER (PARTITION BY voyage.id) AS position_count
+                FROM ais.vessel_voyage AS voyage
+                JOIN ais.vessel AS vessel
+                  ON vessel.mmsi = voyage.mmsi
+                JOIN ais.position_report AS report
+                  ON report.voyage_id = voyage.id
+                WHERE voyage.voyage_date = $1::date
+            )
             SELECT
-                voyage.id::text AS voyage_id,
-                voyage.mmsi,
-                vessel.name,
-                vessel.flag,
-                vessel.ship_type,
-                voyage.destination,
-                ST_X(report.position)::double precision AS longitude,
-                ST_Y(report.position)::double precision AS latitude,
-                EXTRACT(EPOCH FROM (
-                    report.observed_at - ($1::date::timestamp AT TIME ZONE 'UTC')
-                ))::double precision AS timestamp
-            FROM ais.vessel_voyage AS voyage
-            JOIN ais.vessel AS vessel
-              ON vessel.mmsi = voyage.mmsi
-            JOIN ais.position_report AS report
-              ON report.voyage_id = voyage.id
-            WHERE voyage.voyage_date = $1::date
-            ORDER BY voyage.id, report.observed_at, report.id
+                voyage_id,
+                mmsi,
+                name,
+                flag,
+                ship_type,
+                destination,
+                longitude,
+                latitude,
+                received_at
+            FROM voyage_reports
+            WHERE position_count >= 2
+            ORDER BY voyage_id, received_at, report_id
         `, [date])
         const trips = new Map<string, VesselTrip>()
+        const firstReceived = result.rows.reduce(
+            (first, row) => Math.min(first, row.received_at.getTime()),
+            Number.POSITIVE_INFINITY
+        )
+        const timeOrigin = Number.isFinite(firstReceived)
+            ? new Date(firstReceived).toISOString()
+            : `${date}T00:00:00.000Z`
 
         for (const row of result.rows) {
             let trip = trips.get(row.voyage_id)
@@ -76,11 +102,11 @@ export class Database {
 
             trip.waypoints.push({
                 coordinates: [row.longitude, row.latitude],
-                timestamp: row.timestamp
+                timestamp: (row.received_at.getTime() - firstReceived) / 1_000
             })
         }
 
-        return [...trips.values()].filter((trip) => trip.waypoints.length >= 2)
+        return { timeOrigin, voyages: [...trips.values()] }
     }
 
     async close(): Promise<void> {

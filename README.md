@@ -41,8 +41,9 @@ The API listens on port `3001` by default and exposes:
 - `GET /api/voyages?date=YYYY-MM-DD`
 
 The voyages response contains one trip per daily vessel voyage with at least two recorded positions. Each waypoint timestamp
-is expressed as seconds from the response's `timeOrigin`, ready for deck.gl's `TripsLayer` without passing large Unix
-timestamps to the GPU.
+is based on when the importer received the report and is expressed as seconds from the response's `timeOrigin`. This makes the
+animation follow the capture session rather than older observation times returned by the initial snapshot, while avoiding
+large Unix timestamps in deck.gl's `TripsLayer`.
 
 The frontend animates those voyages once and then holds the complete deck.gl tracks on the map; its Replay button restarts the
 animation. It uses `http://localhost:3001` by default; copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and change
