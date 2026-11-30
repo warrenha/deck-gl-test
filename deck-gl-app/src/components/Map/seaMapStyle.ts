@@ -13,4 +13,8 @@ export function applySeaMapStyleOverrides(map: MapLibreMap): void {
         map.setPaintProperty('contour-lines', 'line-color', ContourColor)
         map.setPaintProperty('contour-lines', 'line-width', 0.8)
     }
+
+    if (map.getLayer('soundings')) {
+        map.setLayoutProperty('soundings', 'visibility', 'none')
+    }
 }
