@@ -3,20 +3,25 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 
-import DeckGlOverlay from './DeckGlOverlay'
+import VesselTripsOverlay from './VesselTripsOverlay'
+import VoyageControls from './VoyageControls'
 import MapControls from './controls/MapControls'
+import { useVoyages } from './useVoyages'
 
 import './Map.css'
 
 import type { LngLatBoundsLike } from 'maplibre-gl'
 
 const englishChannelBounds: LngLatBoundsLike = [[-6.5, 48.2], [4.5, 52.2]]
+const today = new Date().toISOString().slice(0, 10)
 
 setWorkerUrl(workerUrl)
 
 function Map() {
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
+    const [date, setDate] = useState(today)
+    const { voyages, loading, error } = useVoyages(date)
 
     useEffect(() => {
         if (!container.current) return
@@ -37,10 +42,17 @@ function Map() {
 
     return (
         <>
+            <VoyageControls
+                date={date}
+                loading={loading}
+                error={error}
+                voyageCount={voyages.length}
+                onDateChange={setDate}
+            />
             <div className="map" ref={container} />
             {map && (
                 <>
-                    <DeckGlOverlay map={map} />
+                    <VesselTripsOverlay map={map} voyages={voyages} />
                     <MapControls map={map} />
                 </>
             )}

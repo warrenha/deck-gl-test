@@ -1,0 +1,20 @@
+.voyage-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    margin: 0 16px 12px;
+    font: 14px/1.4 system-ui, sans-serif;
+}
+
+.voyage-controls input {
+    font: inherit;
+}
+
+.voyage-status {
+    color: #444;
+}
+
+.voyage-status-error {
+    color: #a00;
+}
