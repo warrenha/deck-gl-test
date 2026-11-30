@@ -80,7 +80,7 @@ export class Database {
             })
         }
 
-        return [...trips.values()]
+        return [...trips.values()].filter((trip) => trip.waypoints.length >= 2)
     }
 
     async close(): Promise<void> {
