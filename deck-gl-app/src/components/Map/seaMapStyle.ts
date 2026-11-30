@@ -3,7 +3,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 const SeaColor = '#e9f7ff'
 const ContourColor = '#d8e8f0'
 
-const hideLayerIds = ['soundings', 'restricted-areas', 'restricted-areas-fill']
+const hideLayerIds = ['soundings', 'restricted-areas', 'restricted-areas-fill', 'cables-pipes']
 
 export function applySeaMapStyleOverrides(map: MapLibreMap): void {
     if (map.getLayer('depth-areas')) {
