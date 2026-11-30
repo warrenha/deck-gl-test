@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import VesselTripsOverlay from './VesselTripsOverlay'
 import VoyageControls from './VoyageControls'
 import MapControls from './controls/MapControls'
+import { applySeaMapStyleOverrides } from './seaMapStyle'
 import { useVoyages } from './useVoyages'
 
 import './Map.css'
@@ -34,6 +35,7 @@ function Map() {
             fitBoundsOptions: { padding: 24 },
             cooperativeGestures: true
         })
+        instance.on('style.load', () => applySeaMapStyleOverrides(instance))
         setMap(instance)
 
         return () => {
