@@ -17,7 +17,7 @@ function DatasetStatus(props: Props) {
 
     return (
         <div className="dataset-status">
-            {dataset && <span>{dataset.name} ({dataset.voyageDate})</span>}
+            {dataset && <span>{dataset.locationName} ({dataset.voyageDate})</span>}
             <span className={error ? 'dataset-count dataset-count-error' : 'dataset-count'}>{status}</span>
         </div>
     )

@@ -5,6 +5,7 @@ export type TargetKind = 'vessel' | 'aton' | 'base' | 'sar' | 'gear'
 export type Config = {
     databaseUrl: string
     openWatersUrl: string
+    locationName: string
     boundingBox: BoundingBox
 }
 

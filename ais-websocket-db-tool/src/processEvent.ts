@@ -11,6 +11,8 @@ import { Database } from './database.js'
 import type { IngestionStats } from './types.js'
 
 export class EventProcessor {
+    private readonly voyageDates = new Set<string>()
+
     constructor(
         private readonly database: Database,
         private readonly stats: IngestionStats,
@@ -44,6 +46,7 @@ export class EventProcessor {
             }
 
             const inserted = await this.database.savePosition(event, position)
+            this.voyageDates.add(position.voyageDate)
 
             if (inserted) this.stats.positions += 1
             else this.stats.duplicatePositions += 1
@@ -59,5 +62,9 @@ export class EventProcessor {
         }
 
         this.stats.invalid += 1
+    }
+
+    getVoyageDates(): string[] {
+        return [...this.voyageDates].sort()
     }
 }

@@ -23,6 +23,9 @@ cd docker
 ./apply-migration.sh ../deck-gl-api/migrations/004_drop_unused_vessel_metadata.sql
 ./apply-migration.sh ../deck-gl-api/migrations/005_classify_special_mmsi.sql
 ./apply-migration.sh ../deck-gl-api/migrations/006_create_mid_country.sql
+./apply-migration.sh ../deck-gl-api/migrations/007_create_basemap.sql
+./apply-migration.sh ../deck-gl-api/migrations/008_create_ais_dataset.sql
+./apply-migration.sh ../deck-gl-api/migrations/009_move_ais_dataset.sql
 cd ..
 ```
 
@@ -40,6 +43,10 @@ pnpm dev:tool -- 2
 
 If the duration is omitted, the tool runs until `Ctrl-C`. The default bounding
 box covers the English Channel and can be changed in `.env`.
+
+Set `OPEN_WATERS_LOCATION_NAME` in `.env` to the human-readable location name for the capture. When a run completes cleanly,
+the tool upserts an `ais.ais_dataset` row for each voyage date it received and makes the newest date active. The stored
+location name does not include the date.
 
 After the run, inspect the row counts on `kudamono` with:
 

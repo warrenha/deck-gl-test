@@ -1,6 +1,6 @@
 import { Pool } from 'pg'
 
-import type { IdentifiedOpenWatersEvent, PositionData, StaticData } from './types.js'
+import type { BoundingBox, IdentifiedOpenWatersEvent, PositionData, StaticData } from './types.js'
 import type { PoolClient } from 'pg'
 
 type VoyageRow = {
@@ -28,6 +28,7 @@ export class Database {
             has_event_id: boolean
             has_numeric_identifiers: boolean
             has_mid_country: boolean
+            has_ais_dataset: boolean
         }>(`
             SELECT
                 to_regclass('ais.position_report')::text AS position_report,
@@ -48,7 +49,8 @@ export class Database {
                     )
                     AND data_type = 'integer'
                 ) AS has_numeric_identifiers,
-                to_regclass('ais.mid_country') IS NOT NULL AS has_mid_country
+                to_regclass('ais.mid_country') IS NOT NULL AS has_mid_country,
+                to_regclass('ais.ais_dataset') IS NOT NULL AS has_ais_dataset
         `)
         const schema = result.rows[0]
 
@@ -69,6 +71,10 @@ export class Database {
 
         if (!schema.has_mid_country) {
             throw new Error('MID country lookup is missing; apply migration 006_create_mid_country.sql')
+        }
+
+        if (!schema.has_ais_dataset) {
+            throw new Error('AIS dataset configuration is missing; apply migrations 008 and 009')
         }
     }
 
@@ -189,6 +195,57 @@ export class Database {
                 data.etaResolved
             )
             await client.query('COMMIT')
+        } catch (error) {
+            await rollback(client)
+            throw error
+        } finally {
+            client.release()
+        }
+    }
+
+    async saveDatasets(locationName: string, boundingBox: BoundingBox, voyageDates: string[]): Promise<number> {
+        const dates = [...new Set(voyageDates)].sort()
+
+        if (dates.length === 0) return 0
+
+        const [minLat, minLon, maxLat, maxLon] = boundingBox
+        const bounds = [minLon, minLat, maxLon, maxLat]
+        const activeDate = dates.at(-1)!
+        const client = await this.pool.connect()
+
+        try {
+            await client.query('BEGIN')
+
+            for (const voyageDate of dates) {
+                await client.query(`
+                    INSERT INTO ais.ais_dataset (
+                        location_name,
+                        voyage_date,
+                        bounds,
+                        is_active
+                    )
+                    VALUES ($1, $2, $3::double precision[], false)
+                    ON CONFLICT (location_name, voyage_date) DO UPDATE SET
+                        bounds = EXCLUDED.bounds,
+                        updated_at = now()
+                `, [locationName, voyageDate, bounds])
+            }
+
+            await client.query(`
+                UPDATE ais.ais_dataset
+                SET is_active = false,
+                    updated_at = now()
+                WHERE is_active
+            `)
+            await client.query(`
+                UPDATE ais.ais_dataset
+                SET is_active = true,
+                    updated_at = now()
+                WHERE location_name = $1
+                  AND voyage_date = $2
+            `, [locationName, activeDate])
+            await client.query('COMMIT')
+            return dates.length
         } catch (error) {
             await rollback(client)
             throw error

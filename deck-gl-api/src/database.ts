@@ -19,7 +19,7 @@ type BasemapRow = {
 
 type DatasetRow = {
     id: string
-    name: string
+    location_name: string
     voyage_date: string
     bounds: [west: number, south: number, east: number, north: number]
 }
@@ -35,7 +35,7 @@ export type Basemap = {
 
 export type Dataset = {
     id: string
-    name: string
+    locationName: string
     voyageDate: string
     bounds: [west: number, south: number, east: number, north: number]
 }
@@ -107,8 +107,8 @@ export class Database {
 
     async getActiveDataset(): Promise<Dataset | null> {
         const result = await this.pool.query<DatasetRow>(`
-            SELECT id::text, name, voyage_date::text, bounds
-            FROM app.ais_dataset
+            SELECT id::text, location_name, voyage_date::text, bounds
+            FROM ais.ais_dataset
             WHERE is_active
         `)
         const row = result.rows[0]
@@ -117,7 +117,7 @@ export class Database {
 
         return {
             id: row.id,
-            name: row.name,
+            locationName: row.location_name,
             voyageDate: row.voyage_date,
             bounds: row.bounds
         }

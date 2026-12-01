@@ -53,15 +53,20 @@ runs on another host.
 The active basemap, initial bounds, padding, and MapLibre paint/layout overrides are stored in `app.basemap`. Apply migration
 `007_create_basemap.sql` before starting this version of the API.
 
-The active AIS capture is stored in `app.ais_dataset`. Its date and bounds determine which position reports the API returns
-and where the frontend initially fits the map. Apply migration `008_create_ais_dataset.sql` after migration 007.
+The active AIS capture is stored in `ais.ais_dataset`. Its date and bounds determine which position reports the API returns
+and where the frontend initially fits the map. Apply migrations `008_create_ais_dataset.sql` and
+`009_move_ais_dataset.sql` after migration 007.
+
+The AIS WebSocket tool upserts dataset rows after each cleanly completed run using `OPEN_WATERS_LOCATION_NAME` and
+`OPEN_WATERS_BBOX` from its `.env`, then marks the newest captured voyage date active.
 
 To switch the dataset shown by the app:
 
 ```sql
 BEGIN;
-UPDATE app.ais_dataset SET is_active = false WHERE is_active;
-UPDATE app.ais_dataset SET is_active = true WHERE name = 'Another AIS dataset';
+UPDATE ais.ais_dataset SET is_active = false WHERE is_active;
+UPDATE ais.ais_dataset SET is_active = true
+WHERE location_name = 'Another location' AND voyage_date = DATE '2026-12-01';
 COMMIT;
 ```
 

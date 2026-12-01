@@ -1,6 +1,6 @@
 export type Dataset = {
     id: string
-    name: string
+    locationName: string
     voyageDate: string
     bounds: [west: number, south: number, east: number, north: number]
 }

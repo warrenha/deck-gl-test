@@ -73,6 +73,7 @@ const main = async (): Promise<void> => {
 
     try {
         await database.verifySchema()
+        console.log(`Location: ${config.locationName}`)
         console.log(`Bounding box: ${config.boundingBox.join(',')}`)
         await streamOpenWaters({
             url: config.openWatersUrl,
@@ -80,6 +81,12 @@ const main = async (): Promise<void> => {
             signal: controller.signal,
             processFrame: (frame) => processor.process(frame)
         })
+        const savedDatasets = await database.saveDatasets(
+            config.locationName,
+            config.boundingBox,
+            processor.getVoyageDates()
+        )
+        console.log(`AIS datasets saved: ${savedDatasets}`)
     } finally {
         if (durationTimer) clearTimeout(durationTimer)
         await database.close()

@@ -42,14 +42,20 @@ export function loadEnvironment(): void {
 
 export function loadConfig(): Config {
     const databaseUrl = process.env.DATABASE_URL
+    const locationName = process.env.OPEN_WATERS_LOCATION_NAME?.trim()
 
     if (!databaseUrl) {
         throw new Error('DATABASE_URL is required; copy .env.example to .env and configure it')
     }
 
+    if (!locationName) {
+        throw new Error('OPEN_WATERS_LOCATION_NAME is required; configure it in .env')
+    }
+
     return {
         databaseUrl,
         openWatersUrl: process.env.OPEN_WATERS_URL ?? DefaultOpenWatersUrl,
+        locationName,
         boundingBox: parseBoundingBox(process.env.OPEN_WATERS_BBOX)
     }
 }
