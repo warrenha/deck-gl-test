@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 
 import DatasetStatus from './DatasetStatus'
+import LayerInspector from './LayerInspector'
 import MapControls from './controls/MapControls'
 import VesselTripsOverlay from './VesselTripsOverlay'
 
@@ -62,6 +63,7 @@ function Map() {
             <div className="map" ref={container} />
             {map && (
                 <>
+                    <LayerInspector map={map} />
                     <VesselTripsOverlay map={map} voyages={voyages} />
                     <MapControls map={map} />
                 </>

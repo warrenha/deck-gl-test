@@ -1,0 +1,25 @@
+.layer-inspector {
+    min-width: 180px;
+    font: 13px/1.4 system-ui, sans-serif;
+}
+
+.layer-inspector-description {
+    margin-top: 2px;
+    color: #666;
+    font-size: 11px;
+}
+
+.layer-inspector p {
+    margin: 6px 0 0;
+}
+
+.layer-inspector ol {
+    max-height: 240px;
+    margin: 6px 0 0;
+    padding-left: 24px;
+    overflow-y: auto;
+}
+
+.layer-inspector li {
+    padding-left: 2px;
+}
