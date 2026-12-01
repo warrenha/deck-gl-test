@@ -7,3 +7,12 @@
 .maplibregl-canvas:focus {
     outline: none;
 }
+
+.map-message {
+    margin: 0 16px 8px;
+    font: 14px/1.4 system-ui, sans-serif;
+}
+
+.map-message-error {
+    color: #a00;
+}

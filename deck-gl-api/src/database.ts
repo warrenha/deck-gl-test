@@ -1,5 +1,31 @@
 import { Pool } from 'pg'
 
+type StyleOverride = {
+    propertyType: 'paint' | 'layout'
+    property: string
+    value: unknown
+}
+
+type StyleOverrides = Record<string, StyleOverride[]>
+
+type BasemapRow = {
+    id: string
+    name: string
+    style_url: string
+    bounds: [west: number, south: number, east: number, north: number]
+    padding: number
+    style_overrides: StyleOverrides
+}
+
+export type Basemap = {
+    id: string
+    name: string
+    styleUrl: string
+    bounds: [west: number, south: number, east: number, north: number]
+    padding: number
+    styleOverrides: StyleOverrides
+}
+
 type VoyageRow = {
     voyage_id: string
     mmsi: number
@@ -37,6 +63,32 @@ export class Database {
 
     constructor(databaseUrl: string) {
         this.pool = new Pool({ connectionString: databaseUrl, max: 4 })
+    }
+
+    async getActiveBasemap(): Promise<Basemap | null> {
+        const result = await this.pool.query<BasemapRow>(`
+            SELECT
+                id::text,
+                name,
+                style_url,
+                bounds,
+                padding,
+                style_overrides
+            FROM app.basemap
+            WHERE is_active
+        `)
+        const row = result.rows[0]
+
+        if (!row) return null
+
+        return {
+            id: row.id,
+            name: row.name,
+            styleUrl: row.style_url,
+            bounds: row.bounds,
+            padding: row.padding,
+            styleOverrides: row.style_overrides
+        }
     }
 
     async getVoyages(date: string): Promise<VoyageResult> {

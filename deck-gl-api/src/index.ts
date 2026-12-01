@@ -32,6 +32,23 @@ const server = createServer(async (request, response) => {
         return
     }
 
+    if (request.method === 'GET' && url.pathname === '/api/basemap') {
+        try {
+            const basemap = await database.getActiveBasemap()
+
+            if (!basemap) {
+                writeJson(response, 404, { error: 'No active basemap is configured' })
+                return
+            }
+
+            writeJson(response, 200, basemap)
+        } catch (error) {
+            console.error('Unable to load the basemap configuration', error)
+            writeJson(response, 500, { error: 'Unable to load the basemap configuration' })
+        }
+        return
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/voyages') {
         const date = url.searchParams.get('date')
 
