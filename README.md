@@ -50,8 +50,9 @@ The frontend continuously replays the voyages as animated deck.gl tracks whose t
 `http://localhost:3001` by default; copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and change `VITE_API_URL` when the API
 runs on another host.
 
-The active basemap, initial bounds, padding, and MapLibre paint/layout overrides are stored in `app.basemap`. Apply migration
-`007_create_basemap.sql` before starting this version of the API.
+The active basemap, initial bounds, padding, MapLibre paint/layout overrides, and hidden layer IDs are stored in
+`app.basemap`. Apply migration `007_create_basemap.sql`, followed by `010_add_basemap_hide_layers.sql`, before starting this
+version of the API. Migration 010 moves simple `visibility: none` overrides into `style_hide_layers` automatically.
 
 The active AIS capture is stored in `ais.ais_dataset`. Its date and bounds determine which position reports the API returns
 and where the frontend initially fits the map. Apply migrations `008_create_ais_dataset.sql` and

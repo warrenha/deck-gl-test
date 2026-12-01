@@ -13,4 +13,5 @@ export type Basemap = {
     bounds: [west: number, south: number, east: number, north: number]
     padding: number
     styleOverrides: StyleOverrides
+    styleHideLayers: string[]
 }

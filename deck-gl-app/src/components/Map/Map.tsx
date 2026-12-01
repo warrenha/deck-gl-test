@@ -31,7 +31,11 @@ function Map() {
             fitBoundsOptions: { padding: basemap.padding },
             cooperativeGestures: true
         })
-        instance.on('style.load', () => applyMapStyleOverrides(instance, basemap.styleOverrides))
+        instance.on('style.load', () => applyMapStyleOverrides(
+            instance,
+            basemap.styleOverrides,
+            basemap.styleHideLayers
+        ))
         setMap(instance)
 
         return () => {

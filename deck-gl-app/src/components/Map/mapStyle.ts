@@ -1,7 +1,11 @@
 import type { AllLayoutProperties, AllPaintProperties, Map as MapLibreMap } from 'maplibre-gl'
 import type { StyleOverrides } from '../../types/Basemap'
 
-export function applyMapStyleOverrides(map: MapLibreMap, overrides: StyleOverrides): void {
+export function applyMapStyleOverrides(
+    map: MapLibreMap,
+    overrides: StyleOverrides,
+    hideLayers: string[]
+): void {
     for (const [layerId, layerOverrides] of Object.entries(overrides)) {
         if (!map.getLayer(layerId)) continue
 
@@ -16,5 +20,9 @@ export function applyMapStyleOverrides(map: MapLibreMap, overrides: StyleOverrid
                 map.setLayoutProperty(layerId, property, value)
             }
         }
+    }
+
+    for (const layerId of hideLayers) {
+        if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', 'none')
     }
 }

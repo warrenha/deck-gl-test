@@ -15,6 +15,7 @@ type BasemapRow = {
     bounds: [west: number, south: number, east: number, north: number]
     padding: number
     style_overrides: StyleOverrides
+    style_hide_layers: string[]
 }
 
 type DatasetRow = {
@@ -31,6 +32,7 @@ export type Basemap = {
     bounds: [west: number, south: number, east: number, north: number]
     padding: number
     styleOverrides: StyleOverrides
+    styleHideLayers: string[]
 }
 
 export type Dataset = {
@@ -87,7 +89,8 @@ export class Database {
                 style_url,
                 bounds,
                 padding,
-                style_overrides
+                style_overrides,
+                style_hide_layers
             FROM app.basemap
             WHERE is_active
         `)
@@ -101,7 +104,8 @@ export class Database {
             styleUrl: row.style_url,
             bounds: row.bounds,
             padding: row.padding,
-            styleOverrides: row.style_overrides
+            styleOverrides: row.style_overrides,
+            styleHideLayers: row.style_hide_layers
         }
     }
 
