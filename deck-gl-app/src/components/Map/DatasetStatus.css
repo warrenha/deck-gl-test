@@ -1,4 +1,4 @@
-.voyage-controls {
+.dataset-status {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -7,14 +7,10 @@
     font: 14px/1.4 system-ui, sans-serif;
 }
 
-.voyage-controls input {
-    font: inherit;
-}
-
-.voyage-status {
+.dataset-count {
     color: #444;
 }
 
-.voyage-status-error {
+.dataset-count-error {
     color: #a00;
 }

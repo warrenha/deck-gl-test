@@ -5,7 +5,6 @@ import { Database } from './database.js'
 
 import type { ServerResponse } from 'node:http'
 
-const DatePattern = /^\d{4}-\d{2}-\d{2}$/
 const config = loadConfig()
 const database = new Database(config.databaseUrl)
 
@@ -15,13 +14,6 @@ const writeJson = (response: ServerResponse, status: number, body: unknown): voi
         'content-type': 'application/json'
     })
     response.end(JSON.stringify(body))
-}
-
-const isValidDate = (value: string): boolean => {
-    if (!DatePattern.test(value)) return false
-
-    const date = new Date(`${value}T00:00:00.000Z`)
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
 const server = createServer(async (request, response) => {
@@ -50,18 +42,18 @@ const server = createServer(async (request, response) => {
     }
 
     if (request.method === 'GET' && url.pathname === '/api/voyages') {
-        const date = url.searchParams.get('date')
-
-        if (!date || !isValidDate(date)) {
-            writeJson(response, 400, { error: 'date must be a valid date in YYYY-MM-DD format' })
-            return
-        }
-
         try {
-            const result = await database.getVoyages(date)
+            const dataset = await database.getActiveDataset()
+
+            if (!dataset) {
+                writeJson(response, 404, { error: 'No active AIS dataset is configured' })
+                return
+            }
+
+            const result = await database.getVoyages(dataset)
 
             writeJson(response, 200, {
-                date,
+                dataset,
                 timeOrigin: result.timeOrigin,
                 voyages: result.voyages
             })

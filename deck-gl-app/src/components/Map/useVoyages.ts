@@ -2,40 +2,42 @@ import { useEffect, useState } from 'react'
 
 import { fetchVoyages } from '../../api/voyages'
 
+import type { Dataset } from '../../types/Dataset'
 import type { VesselTrip } from '../../types/VesselTrip'
 
 type VoyageState = {
+    dataset: Dataset | null
     voyages: VesselTrip[]
     loading: boolean
     error: string | null
 }
 
 const InitialState: VoyageState = {
+    dataset: null,
     voyages: [],
     loading: true,
     error: null
 }
 
-export function useVoyages(date: string): VoyageState {
+export function useVoyages(): VoyageState {
     const [state, setState] = useState<VoyageState>(InitialState)
 
     useEffect(() => {
         const controller = new AbortController()
 
-        setState({ voyages: [], loading: true, error: null })
-        fetchVoyages(date, controller.signal)
+        fetchVoyages(controller.signal)
             .then((response) => {
-                setState({ voyages: response.voyages, loading: false, error: null })
+                setState({ dataset: response.dataset, voyages: response.voyages, loading: false, error: null })
             })
             .catch((error: unknown) => {
                 if (controller.signal.aborted) return
 
                 const message = error instanceof Error ? error.message : 'Unable to load voyages'
-                setState({ voyages: [], loading: false, error: message })
+                setState({ dataset: null, voyages: [], loading: false, error: message })
             })
 
         return () => controller.abort()
-    }, [date])
+    }, [])
 
     return state
 }

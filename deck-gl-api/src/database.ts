@@ -17,6 +17,13 @@ type BasemapRow = {
     style_overrides: StyleOverrides
 }
 
+type DatasetRow = {
+    id: string
+    name: string
+    voyage_date: string
+    bounds: [west: number, south: number, east: number, north: number]
+}
+
 export type Basemap = {
     id: string
     name: string
@@ -24,6 +31,13 @@ export type Basemap = {
     bounds: [west: number, south: number, east: number, north: number]
     padding: number
     styleOverrides: StyleOverrides
+}
+
+export type Dataset = {
+    id: string
+    name: string
+    voyageDate: string
+    bounds: [west: number, south: number, east: number, north: number]
 }
 
 type VoyageRow = {
@@ -91,7 +105,25 @@ export class Database {
         }
     }
 
-    async getVoyages(date: string): Promise<VoyageResult> {
+    async getActiveDataset(): Promise<Dataset | null> {
+        const result = await this.pool.query<DatasetRow>(`
+            SELECT id::text, name, voyage_date::text, bounds
+            FROM app.ais_dataset
+            WHERE is_active
+        `)
+        const row = result.rows[0]
+
+        if (!row) return null
+
+        return {
+            id: row.id,
+            name: row.name,
+            voyageDate: row.voyage_date,
+            bounds: row.bounds
+        }
+    }
+
+    async getVoyages(dataset: Dataset): Promise<VoyageResult> {
         const result = await this.pool.query<VoyageRow>(`
             WITH voyage_reports AS (
                 SELECT
@@ -112,6 +144,10 @@ export class Database {
                 JOIN ais.position_report AS report
                   ON report.voyage_id = voyage.id
                 WHERE voyage.voyage_date = $1::date
+                  AND ST_Intersects(
+                      report.position,
+                      ST_MakeEnvelope($2, $3, $4, $5, 4326)
+                  )
             )
             SELECT
                 voyage_id,
@@ -126,7 +162,7 @@ export class Database {
             FROM voyage_reports
             WHERE position_count >= 2
             ORDER BY voyage_id, received_at, report_id
-        `, [date])
+        `, [dataset.voyageDate, ...dataset.bounds])
         const trips = new Map<string, VesselTrip>()
         const firstReceived = result.rows.reduce(
             (first, row) => Math.min(first, row.received_at.getTime()),
@@ -134,7 +170,7 @@ export class Database {
         )
         const timeOrigin = Number.isFinite(firstReceived)
             ? new Date(firstReceived).toISOString()
-            : `${date}T00:00:00.000Z`
+            : `${dataset.voyageDate}T00:00:00.000Z`
 
         for (const row of result.rows) {
             let trip = trips.get(row.voyage_id)

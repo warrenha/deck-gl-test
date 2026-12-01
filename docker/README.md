@@ -25,6 +25,7 @@ Apply the application database migration:
 ./apply-migration.sh ../deck-gl-api/migrations/005_classify_special_mmsi.sql
 ./apply-migration.sh ../deck-gl-api/migrations/006_create_mid_country.sql
 ./apply-migration.sh ../deck-gl-api/migrations/007_create_basemap.sql
+./apply-migration.sh ../deck-gl-api/migrations/008_create_ais_dataset.sql
 ```
 
 The script uses `.env` through Docker Compose and applies `deck-gl-api/migrations/001_create_ais_schema.sql`. To apply a different SQL file, pass its path as the first argument.

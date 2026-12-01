@@ -3,9 +3,9 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 
+import DatasetStatus from './DatasetStatus'
 import MapControls from './controls/MapControls'
 import VesselTripsOverlay from './VesselTripsOverlay'
-import VoyageControls from './VoyageControls'
 
 import { applyMapStyleOverrides } from './mapStyle'
 import { useBasemap } from './useBasemap'
@@ -13,16 +13,13 @@ import { useVoyages } from './useVoyages'
 
 import './Map.css'
 
-const today = new Date().toISOString().slice(0, 10)
-
 setWorkerUrl(workerUrl)
 
 function Map() {
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
-    const [date, setDate] = useState(today)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()
-    const { voyages, loading, error } = useVoyages(date)
+    const { dataset, voyages, loading, error } = useVoyages()
 
     useEffect(() => {
         if (!container.current || !basemap) return
@@ -42,14 +39,19 @@ function Map() {
         }
     }, [basemap])
 
+    useEffect(() => {
+        if (!map || !dataset || !basemap) return
+
+        map.fitBounds(dataset.bounds, { padding: basemap.padding })
+    }, [basemap, dataset, map])
+
     return (
         <>
-            <VoyageControls
-                date={date}
+            <DatasetStatus
+                dataset={dataset}
                 loading={loading}
                 error={error}
                 voyageCount={voyages.length}
-                onDateChange={setDate}
             />
             {basemapLoading && <p className="map-message">Loading basemap…</p>}
             {basemapError && <p className="map-message map-message-error">{basemapError}</p>}

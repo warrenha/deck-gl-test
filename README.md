@@ -39,7 +39,7 @@ The API listens on port `3001` by default and exposes:
 
 - `GET /health`
 - `GET /api/basemap`
-- `GET /api/voyages?date=YYYY-MM-DD`
+- `GET /api/voyages`
 
 The voyages response contains one trip per daily vessel voyage with at least two recorded positions. Each waypoint timestamp
 is based on when the importer received the report and is expressed as seconds from the response's `timeOrigin`. This makes the
@@ -52,6 +52,18 @@ runs on another host.
 
 The active basemap, initial bounds, padding, and MapLibre paint/layout overrides are stored in `app.basemap`. Apply migration
 `007_create_basemap.sql` before starting this version of the API.
+
+The active AIS capture is stored in `app.ais_dataset`. Its date and bounds determine which position reports the API returns
+and where the frontend initially fits the map. Apply migration `008_create_ais_dataset.sql` after migration 007.
+
+To switch the dataset shown by the app:
+
+```sql
+BEGIN;
+UPDATE app.ais_dataset SET is_active = false WHERE is_active;
+UPDATE app.ais_dataset SET is_active = true WHERE name = 'Another AIS dataset';
+COMMIT;
+```
 
 To switch basemaps after inserting another configuration, clear the current selection and activate the desired row in one
 transaction, then reload the frontend:
