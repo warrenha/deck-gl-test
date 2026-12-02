@@ -26,6 +26,8 @@ cd docker
 ./apply-migration.sh ../deck-gl-api/migrations/007_create_basemap.sql
 ./apply-migration.sh ../deck-gl-api/migrations/008_create_ais_dataset.sql
 ./apply-migration.sh ../deck-gl-api/migrations/009_move_ais_dataset.sql
+./apply-migration.sh ../deck-gl-api/migrations/010_add_basemap_hide_layers.sql
+./apply-migration.sh ../deck-gl-api/migrations/011_create_vessel_type.sql
 cd ..
 ```
 

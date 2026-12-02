@@ -61,6 +61,9 @@ and where the frontend initially fits the map. Apply migrations `008_create_ais_
 The AIS WebSocket tool upserts dataset rows after each cleanly completed run using `OPEN_WATERS_LOCATION_NAME` and
 `OPEN_WATERS_BBOX` from its `.env`, then marks the newest captured voyage date active.
 
+AIS ship type codes and application groups are stored in `ais.vessel_type`, populated from ITU-R M.1371-6 by migration
+`011_create_vessel_type.sql`.
+
 To switch the dataset shown by the app:
 
 ```sql
