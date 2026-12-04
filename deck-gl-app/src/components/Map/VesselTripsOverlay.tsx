@@ -40,20 +40,26 @@ const getFieldHtml = (label: string, value: string): string => `
     </div>
 `
 
-const getFlag = (code: string | null): string => {
+const getFlagCode = (code: string | null): string => {
     if (!code || !/^[A-Za-z]{2}$/.test(code)) return ''
 
-    return [...code.toUpperCase()]
-        .map((c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
-        .join('')
+    return code.toLowerCase()
 }
 
 const getTooltip = ({ object }: PickingInfo<VesselTrip>) => {
     if (!object) return null
 
-    const flag = getFlag(object.flag)
+    const flag = getFlagCode(object.flag)
     const name = escapeHtml(object.name ?? `MMSI ${object.mmsi}`)
-    const flagHtml = flag ? `<span class="vessel-tooltip__flag">${flag}</span>` : ''
+    const flagHtml = flag ? `
+        <img
+            class="vessel-tooltip__flag"
+            src="https://flagcdn.com/w40/${flag}.png"
+            srcset="https://flagcdn.com/w80/${flag}.png 2x"
+            width="40"
+            alt="${flag.toUpperCase()} flag"
+        >
+    ` : ''
     const fields: string[] = []
 
     if (object.shipTypeDescription) {

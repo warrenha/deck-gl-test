@@ -9,8 +9,9 @@
 }
 
 .vessel-tooltip__flag {
-    font-size: 2em;
-    line-height: 1;
+    display: block;
+    height: auto;
+    width: 40px;
 }
 
 .vessel-tooltip__fields {
@@ -23,10 +24,10 @@
 }
 
 .vessel-tooltip__label {
-    color: #fff;
-    font-weight: 600;
+    color: #94a3b8;
+    font-weight: 400;
 }
 
 .vessel-tooltip__value {
-    color: #cbd5e1;
+    color: #fff;
 }
