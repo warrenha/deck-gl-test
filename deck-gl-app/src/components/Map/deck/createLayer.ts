@@ -2,16 +2,16 @@ import { TripsLayer } from 'deck.gl'
 
 import type { VesselTrip } from '../../../types/VesselTrip'
 
-const Colors: [number, number, number][] = [
-    [230, 57, 70],
-    [29, 78, 216],
-    [0, 128, 96],
-    [245, 130, 32],
-    [126, 71, 196],
-    [0, 139, 190]
-]
+const DefaultColor: [number, number, number] = [128, 128, 128]
 
-const getColor = (trip: VesselTrip): [number, number, number] => Colors[trip.mmsi % Colors.length]!
+const getColor = (trip: VesselTrip): [number, number, number] => {
+    const match = /^#([0-9A-Fa-f]{6})$/.exec(trip.color)
+
+    if (!match) return DefaultColor
+
+    const value = Number.parseInt(match[1]!, 16)
+    return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+}
 
 const createLayer = (
   voyages: VesselTrip[],

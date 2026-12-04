@@ -50,6 +50,7 @@ type VoyageRow = {
     ship_type: number | null
     ship_type_group: string | null
     ship_type_description: string | null
+    color: string
     destination: string | null
     longitude: number
     latitude: number
@@ -69,6 +70,7 @@ export type VesselTrip = {
     shipType: number | null
     shipTypeGroup: string | null
     shipTypeDescription: string | null
+    color: string
     destination: string | null
     waypoints: Waypoint[]
 }
@@ -142,6 +144,7 @@ export class Database {
                     vessel.ship_type,
                     vessel_type.group_name AS ship_type_group,
                     vessel_type.description AS ship_type_description,
+                    COALESCE(vessel_color.color, '#808080') AS color,
                     voyage.destination,
                     ST_X(report.position)::double precision AS longitude,
                     ST_Y(report.position)::double precision AS latitude,
@@ -153,6 +156,8 @@ export class Database {
                   ON vessel.mmsi = voyage.mmsi
                 LEFT JOIN ais.vessel_type AS vessel_type
                   ON vessel_type.code = vessel.ship_type
+                LEFT JOIN ais.vessel_color AS vessel_color
+                  ON vessel_color.group_name = vessel_type.group_name
                 JOIN ais.position_report AS report
                   ON report.voyage_id = voyage.id
                 WHERE voyage.voyage_date = $1::date
@@ -169,6 +174,7 @@ export class Database {
                 ship_type,
                 ship_type_group,
                 ship_type_description,
+                color,
                 destination,
                 longitude,
                 latitude,
@@ -198,6 +204,7 @@ export class Database {
                     shipType: row.ship_type,
                     shipTypeGroup: row.ship_type_group,
                     shipTypeDescription: row.ship_type_description,
+                    color: row.color,
                     destination: row.destination,
                     waypoints: []
                 }
