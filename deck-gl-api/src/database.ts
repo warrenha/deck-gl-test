@@ -54,12 +54,14 @@ type VoyageRow = {
     destination: string | null
     longitude: number
     latitude: number
+    speed_over_ground_knots: number | null
     received_at: Date
 }
 
 type Waypoint = {
     coordinates: [longitude: number, latitude: number]
     timestamp: number
+    speedOverGroundKnots: number | null
 }
 
 export type VesselTrip = {
@@ -148,6 +150,7 @@ export class Database {
                     voyage.destination,
                     ST_X(report.position)::double precision AS longitude,
                     ST_Y(report.position)::double precision AS latitude,
+                    report.speed_over_ground_knots::double precision,
                     report.received_at,
                     report.id AS report_id,
                     count(*) OVER (PARTITION BY voyage.id) AS position_count
@@ -178,6 +181,7 @@ export class Database {
                 destination,
                 longitude,
                 latitude,
+                speed_over_ground_knots,
                 received_at
             FROM voyage_reports
             WHERE position_count >= 2
@@ -213,7 +217,8 @@ export class Database {
 
             trip.waypoints.push({
                 coordinates: [row.longitude, row.latitude],
-                timestamp: (row.received_at.getTime() - firstReceived) / 1_000
+                timestamp: (row.received_at.getTime() - firstReceived) / 1_000,
+                speedOverGroundKnots: row.speed_over_ground_knots
             })
         }
 

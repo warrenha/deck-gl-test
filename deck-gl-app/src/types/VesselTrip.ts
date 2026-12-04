@@ -3,6 +3,7 @@ import type { Dataset } from './Dataset'
 export type VesselWaypoint = {
     coordinates: [longitude: number, latitude: number]
     timestamp: number
+    speedOverGroundKnots: number | null
 }
 
 export type VesselTrip = {

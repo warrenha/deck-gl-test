@@ -21,7 +21,18 @@ const getFlagCode = (code: string | null): string => {
     return code.toLowerCase()
 }
 
-const getTooltip = ({ object }: PickingInfo<VesselTrip>) => {
+const getCurrentSpeed = (trip: VesselTrip, currentTime: number): number | null => {
+    let speed: number | null = null
+
+    for (const point of trip.waypoints) {
+        if (point.timestamp > currentTime) break
+        speed = point.speedOverGroundKnots
+    }
+
+    return speed
+}
+
+const getTooltip = ({ object }: PickingInfo<VesselTrip>, currentTime: number) => {
     if (!object) return null
 
     const flag = getFlagCode(object.flag)
@@ -46,6 +57,9 @@ const getTooltip = ({ object }: PickingInfo<VesselTrip>) => {
 
     if (object.shipTypeGroup) fields.push(getFieldHtml('Group', object.shipTypeGroup))
     if (object.destination) fields.push(getFieldHtml('Destination', object.destination))
+
+    const speed = getCurrentSpeed(object, currentTime)
+    if (speed !== null) fields.push(getFieldHtml('Speed', `${speed.toFixed(1)} kn`))
 
     return {
         html: `
