@@ -7,7 +7,7 @@ type NavigationControlProps = {
     map: MapLibreMap
 }
 
-function NavigationControl(props: NavigationControlProps) {
+const NavigationControl = (props: NavigationControlProps) => {
     const { map } = props
 
     useEffect(() => {

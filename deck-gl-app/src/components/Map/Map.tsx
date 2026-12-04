@@ -16,7 +16,7 @@ import './Map.css'
 
 setWorkerUrl(workerUrl)
 
-function Map() {
+const Map = () => {
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()

@@ -2,7 +2,7 @@ import Map from './components/Map/Map'
 
 import type { ReactElement } from 'react'
 
-function App(): ReactElement {
+const App = (): ReactElement => {
     return (
         <main>
             <h1 className="page-title">MapLibre + deck.gl example</h1>

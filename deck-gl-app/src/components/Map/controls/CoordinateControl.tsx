@@ -49,7 +49,7 @@ class CoordinateDisplay implements IControl {
     }
 }
 
-function CoordinateControl(props: CoordinateControlProps) {
+const CoordinateControl = (props: CoordinateControlProps) => {
     const { map } = props
 
     useEffect(() => {

@@ -19,6 +19,8 @@
 - When passing a literal value to a function argument, add a short comment naming the argument when it improves readability. For example, `true  // attemptTokenRefresh`.
 - When using a selector whose return type is clearly defined, append an inline comment stating the return type. Use two spaces before the comment. For example, `const tracks = useSelector(selectVesselTracks(runMmsi))  // FeatureCollection | null`. Do not add the comment when the hook returns a function, because function types are generally too complex and long for an inline comment.
 - Do not add a child component to `index.ts` when it is used only by another component in the same directory.
+- Define function components as arrow-function constants, for example `const VesselTripsOverlay = (props: Props) => {`, rather
+  than using function declarations such as `function VesselTripsOverlay(props: Props) {`.
 - Function components should accept `props: Props` and destructure the required non-callback values on the first line of the
   component body. Do not destructure callback functions; call them through `props`, for example `props.onSidebarVisible()`.
 - When passing a constant object or array value to a component prop, define it as a `const` outside the component and pass the

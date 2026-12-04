@@ -9,7 +9,7 @@ type Props = {
     voyageCount: number
 }
 
-function DatasetStatus(props: Props) {
+const DatasetStatus = (props: Props) => {
     const { dataset, loading, error, voyageCount } = props
     const status = loading
         ? 'Loading voyages…'

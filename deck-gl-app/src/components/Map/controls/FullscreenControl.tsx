@@ -7,7 +7,7 @@ type FullscreenControlProps = {
     map: MapLibreMap
 }
 
-function FullscreenControl(props: FullscreenControlProps) {
+const FullscreenControl = (props: FullscreenControlProps) => {
     const { map } = props
 
     useEffect(() => {

@@ -7,7 +7,7 @@ type ScaleControlProps = {
     map: MapLibreMap
 }
 
-function ScaleControl(props: ScaleControlProps) {
+const ScaleControl = (props: ScaleControlProps) => {
     const { map } = props
 
     useEffect(() => {

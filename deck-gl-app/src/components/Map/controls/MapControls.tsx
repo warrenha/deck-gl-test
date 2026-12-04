@@ -9,7 +9,7 @@ type MapControlsProps = {
     map: MapLibreMap
 }
 
-function MapControls(props: MapControlsProps) {
+const MapControls = (props: MapControlsProps) => {
     const { map } = props
 
     return (

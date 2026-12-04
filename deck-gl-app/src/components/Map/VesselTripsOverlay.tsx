@@ -112,7 +112,7 @@ const createLayer = (voyages: VesselTrip[], currentTime: number, trailLength: nu
     pickable: true
 })
 
-function VesselTripsOverlay(props: Props) {
+const VesselTripsOverlay = (props: Props) => {
     const { map, voyages } = props
 
     useEffect(() => {
@@ -120,6 +120,7 @@ function VesselTripsOverlay(props: Props) {
         const hasVoyages = Number.isFinite(start) && Number.isFinite(end)
         const range = hasVoyages ? Math.max(end - start, 1) : 1
         const trailLength = Math.max(60, range * TrailFraction)
+
         const overlay = new MapLibreOverlay({
             interleaved: false,
             layers: hasVoyages ? [createLayer(voyages, start, trailLength)] : [],

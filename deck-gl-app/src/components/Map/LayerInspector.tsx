@@ -42,7 +42,7 @@ const createPopupContent = (layerIds: string[]): HTMLElement => {
     return content
 }
 
-function LayerInspector(props: Props) {
+const LayerInspector = (props: Props) => {
     const { map } = props
 
     useEffect(() => {
