@@ -25,10 +25,20 @@ const TooltipStyle: Partial<CSSStyleDeclaration> = { whiteSpace: 'pre-line' }
 
 const getColor = (trip: VesselTrip): [number, number, number] => Colors[trip.mmsi % Colors.length]!
 
+const getFlag = (code: string | null): string => {
+    if (!code || !/^[A-Za-z]{2}$/.test(code)) return ''
+
+    return [...code.toUpperCase()]
+        .map((c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
+        .join('')
+}
+
 const getTooltip = ({ object }: PickingInfo<VesselTrip>) => {
     if (!object) return null
 
-    const lines = [object.name ?? `MMSI ${object.mmsi}`]
+    const flag = getFlag(object.flag)
+    const name = object.name ?? `MMSI ${object.mmsi}`
+    const lines = [flag ? `${flag} ${name}` : name]
 
     if (object.shipTypeDescription) {
         const code = object.shipType === null ? '' : ` (${object.shipType})`
