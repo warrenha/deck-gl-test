@@ -1,0 +1,32 @@
+.vessel-tooltip {
+    min-width: 180px;
+}
+
+.vessel-tooltip__heading {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+}
+
+.vessel-tooltip__flag {
+    font-size: 2em;
+    line-height: 1;
+}
+
+.vessel-tooltip__fields {
+    margin-top: 6px;
+}
+
+.vessel-tooltip__field {
+    display: flex;
+    gap: 4px;
+}
+
+.vessel-tooltip__label {
+    color: #fff;
+    font-weight: 600;
+}
+
+.vessel-tooltip__value {
+    color: #cbd5e1;
+}

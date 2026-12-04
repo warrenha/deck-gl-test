@@ -1,6 +1,8 @@
 import { MapLibreOverlay, TripsLayer } from 'deck.gl'
 import { useEffect } from 'react'
 
+import './VesselTripsOverlay.css'
+
 import type { PickingInfo } from 'deck.gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { VesselTrip } from '../../types/VesselTrip'
@@ -21,9 +23,22 @@ const Colors: [number, number, number][] = [
 
 const AnimationDurationMilliseconds = 30_000
 const TrailFraction = 0.25
-const TooltipStyle: Partial<CSSStyleDeclaration> = { whiteSpace: 'pre-line' }
 
 const getColor = (trip: VesselTrip): [number, number, number] => Colors[trip.mmsi % Colors.length]!
+
+const escapeHtml = (value: string): string => value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;')
+
+const getFieldHtml = (label: string, value: string): string => `
+    <div class="vessel-tooltip__field">
+        <span class="vessel-tooltip__label">${label}:</span>
+        <span class="vessel-tooltip__value">${escapeHtml(value)}</span>
+    </div>
+`
 
 const getFlag = (code: string | null): string => {
     if (!code || !/^[A-Za-z]{2}$/.test(code)) return ''
@@ -37,20 +52,28 @@ const getTooltip = ({ object }: PickingInfo<VesselTrip>) => {
     if (!object) return null
 
     const flag = getFlag(object.flag)
-    const name = object.name ?? `MMSI ${object.mmsi}`
-    const lines = [flag ? `${flag} ${name}` : name]
+    const name = escapeHtml(object.name ?? `MMSI ${object.mmsi}`)
+    const flagHtml = flag ? `<span class="vessel-tooltip__flag">${flag}</span>` : ''
+    const fields: string[] = []
 
     if (object.shipTypeDescription) {
         const code = object.shipType === null ? '' : ` (${object.shipType})`
-        lines.push(`Type: ${object.shipTypeDescription}${code}`)
+        fields.push(getFieldHtml('Type', `${object.shipTypeDescription}${code}`))
     } else if (object.shipType !== null) {
-        lines.push(`Type code: ${object.shipType}`)
+        fields.push(getFieldHtml('Type code', String(object.shipType)))
     }
 
-    if (object.shipTypeGroup) lines.push(`Group: ${object.shipTypeGroup}`)
-    if (object.destination) lines.push(`Destination: ${object.destination}`)
+    if (object.shipTypeGroup) fields.push(getFieldHtml('Group', object.shipTypeGroup))
+    if (object.destination) fields.push(getFieldHtml('Destination', object.destination))
 
-    return { text: lines.join('\n'), style: TooltipStyle }
+    return {
+        html: `
+            <div class="vessel-tooltip">
+                <div class="vessel-tooltip__heading">${flagHtml}<strong>${name}</strong></div>
+                <div class="vessel-tooltip__fields">${fields.join('')}</div>
+            </div>
+        `
+    }
 }
 
 const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
