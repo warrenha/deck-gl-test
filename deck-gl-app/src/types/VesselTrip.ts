@@ -11,6 +11,8 @@ export type VesselTrip = {
     name: string | null
     flag: string | null
     shipType: number | null
+    shipTypeGroup: string | null
+    shipTypeDescription: string | null
     destination: string | null
     waypoints: VesselWaypoint[]
 }

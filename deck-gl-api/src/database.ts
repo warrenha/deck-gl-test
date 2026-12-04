@@ -48,6 +48,8 @@ type VoyageRow = {
     name: string | null
     flag: string | null
     ship_type: number | null
+    ship_type_group: string | null
+    ship_type_description: string | null
     destination: string | null
     longitude: number
     latitude: number
@@ -65,6 +67,8 @@ export type VesselTrip = {
     name: string | null
     flag: string | null
     shipType: number | null
+    shipTypeGroup: string | null
+    shipTypeDescription: string | null
     destination: string | null
     waypoints: Waypoint[]
 }
@@ -136,6 +140,8 @@ export class Database {
                     vessel.name,
                     vessel.flag,
                     vessel.ship_type,
+                    vessel_type.group_name AS ship_type_group,
+                    vessel_type.description AS ship_type_description,
                     voyage.destination,
                     ST_X(report.position)::double precision AS longitude,
                     ST_Y(report.position)::double precision AS latitude,
@@ -145,6 +151,8 @@ export class Database {
                 FROM ais.vessel_voyage AS voyage
                 JOIN ais.vessel AS vessel
                   ON vessel.mmsi = voyage.mmsi
+                LEFT JOIN ais.vessel_type AS vessel_type
+                  ON vessel_type.code = vessel.ship_type
                 JOIN ais.position_report AS report
                   ON report.voyage_id = voyage.id
                 WHERE voyage.voyage_date = $1::date
@@ -159,6 +167,8 @@ export class Database {
                 name,
                 flag,
                 ship_type,
+                ship_type_group,
+                ship_type_description,
                 destination,
                 longitude,
                 latitude,
@@ -186,6 +196,8 @@ export class Database {
                     name: row.name,
                     flag: row.flag?.trim() ?? null,
                     shipType: row.ship_type,
+                    shipTypeGroup: row.ship_type_group,
+                    shipTypeDescription: row.ship_type_description,
                     destination: row.destination,
                     waypoints: []
                 }

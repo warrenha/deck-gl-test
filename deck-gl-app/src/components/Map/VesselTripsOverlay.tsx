@@ -21,8 +21,27 @@ const Colors: [number, number, number][] = [
 
 const AnimationDurationMilliseconds = 30_000
 const TrailFraction = 0.25
+const TooltipStyle: Partial<CSSStyleDeclaration> = { whiteSpace: 'pre-line' }
 
 const getColor = (trip: VesselTrip): [number, number, number] => Colors[trip.mmsi % Colors.length]!
+
+const getTooltip = ({ object }: PickingInfo<VesselTrip>) => {
+    if (!object) return null
+
+    const lines = [object.name ?? `MMSI ${object.mmsi}`]
+
+    if (object.shipTypeDescription) {
+        const code = object.shipType === null ? '' : ` (${object.shipType})`
+        lines.push(`Type: ${object.shipTypeDescription}${code}`)
+    } else if (object.shipType !== null) {
+        lines.push(`Type code: ${object.shipType}`)
+    }
+
+    if (object.shipTypeGroup) lines.push(`Group: ${object.shipTypeGroup}`)
+    if (object.destination) lines.push(`Destination: ${object.destination}`)
+
+    return { text: lines.join('\n'), style: TooltipStyle }
+}
 
 const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
     let start = Number.POSITIVE_INFINITY
@@ -65,12 +84,7 @@ function VesselTripsOverlay(props: Props) {
         const overlay = new MapLibreOverlay({
             interleaved: false,
             layers: hasVoyages ? [createLayer(voyages, start, trailLength)] : [],
-            getTooltip: ({ object }: PickingInfo<VesselTrip>) => {
-                if (!object) return null
-
-                const vessel = object.name ?? `MMSI ${object.mmsi}`
-                return object.destination ? `${vessel} → ${object.destination}` : vessel
-            }
+            getTooltip
         })
         let animationFrame: number | undefined
         let animationStart: number | undefined
