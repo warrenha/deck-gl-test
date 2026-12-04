@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import DatasetStatus from './DatasetStatus'
 import LayerInspector from './LayerInspector'
 import MapControls from './controls/MapControls'
-import VesselTripsOverlay from './VesselTripsOverlay'
+import VesselTripsOverlay from './deck/VesselTripsOverlay'
 
 import { applyMapStyleOverrides } from './mapStyle'
 import { useBasemap } from './useBasemap'
