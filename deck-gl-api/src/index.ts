@@ -69,6 +69,26 @@ const server = createServer(async (request, response) => {
         return
     }
 
+    const breakdownMatch = /^\/api\/datasets\/(\d+)\/vessel-type-breakdown$/.exec(url.pathname)
+
+    if (request.method === 'GET' && breakdownMatch) {
+        try {
+            const dataset = await database.getDataset(breakdownMatch[1]!)
+
+            if (!dataset) {
+                writeJson(response, 404, { error: 'AIS dataset not found' })
+                return
+            }
+
+            const breakdown = await database.getVesselTypeBreakdown(dataset)
+            writeJson(response, 200, breakdown)
+        } catch (error) {
+            console.error('Unable to load the vessel type breakdown', error)
+            writeJson(response, 500, { error: 'Unable to load the vessel type breakdown' })
+        }
+        return
+    }
+
     writeJson(response, 404, { error: 'Not found' })
 })
 

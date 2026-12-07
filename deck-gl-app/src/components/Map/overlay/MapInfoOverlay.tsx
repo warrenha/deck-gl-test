@@ -52,7 +52,7 @@ const MapInfoOverlay = (props: Props) => {
             {!loading && !error && period && <p>{period}</p>}
             {!loading && !error && !period && <p>No voyage reports are available for this dataset.</p>}
             <p>
-                AIS data source:{' '}
+                Data source:{' '}
                 <a href="https://openwaters.io/ais/" target="_blank" rel="noreferrer">Open Waters AIS</a>
             </p>
             {info && (

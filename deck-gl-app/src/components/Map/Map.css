@@ -21,3 +21,7 @@
 .map-message-error {
     color: #a00;
 }
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+    background-color: #ffffffb0;
+}

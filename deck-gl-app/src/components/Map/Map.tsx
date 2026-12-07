@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 
+import VesselTypeSunburst from '../VesselTypeSunburst/VesselTypeSunburst'
 import LayerInspector from './LayerInspector'
 import MapControls from './controls/MapControls'
 import VesselTripsOverlay from './deck/VesselTripsOverlay'
@@ -20,6 +21,7 @@ setWorkerUrl(workerUrl)
 const Map = () => {
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
+    const [playing, setPlaying] = useState(true)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()
     const { dataset, datasetInfo, datasetLegend, voyages, loading, error } = useVoyages()
 
@@ -63,10 +65,11 @@ const Map = () => {
             {map && (
                 <>
                     <LayerInspector map={map} />
-                    <VesselTripsOverlay map={map} voyages={voyages} />
-                    <MapControls map={map} />
+                    <VesselTripsOverlay map={map} voyages={voyages} playing={playing} />
+                    <MapControls map={map} playing={playing} onPlayingChange={setPlaying} />
                 </>
             )}
+            <VesselTypeSunburst datasetId={dataset?.id ?? null} />
         </>
     )
 }

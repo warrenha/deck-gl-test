@@ -1,5 +1,5 @@
 import { MapLibreOverlay } from 'deck.gl'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import createLayer from './createLayer'
 import getTooltip from './getTooltip'
@@ -11,6 +11,7 @@ import type { VesselTrip } from '../../../types/VesselTrip'
 type Props = {
     map: MapLibreMap
     voyages: VesselTrip[]
+    playing: boolean
 }
 
 const PlaybackRate = 240
@@ -31,7 +32,12 @@ const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
 }
 
 const VesselTripsOverlay = (props: Props) => {
-    const { map, voyages } = props
+    const { map, voyages, playing } = props
+    const playingRef = useRef(playing)
+
+    useEffect(() => {
+        playingRef.current = playing
+    }, [playing])
 
     useEffect(() => {
         const [start, end] = getTimeRange(voyages)
@@ -45,16 +51,19 @@ const VesselTripsOverlay = (props: Props) => {
             getTooltip: (info) => getTooltip(info, currentTime)
         })
         let animationFrame: number | undefined
-        let animationStart: number | undefined
+        let previousFrameTime: number | undefined
 
         map.addControl(overlay)
 
         const animate = (time: number): void => {
-            animationStart ??= time
-            const elapsedSeconds = (time - animationStart) / 1_000
-            currentTime = start + (elapsedSeconds * PlaybackRate) % range
+            previousFrameTime ??= time
+            const elapsedSeconds = (time - previousFrameTime) / 1_000
+            previousFrameTime = time
 
-            overlay.setProps({ layers: [createLayer(voyages, currentTime, TrailLengthSeconds)] })
+            if (playingRef.current) {
+                currentTime = start + ((currentTime - start) + elapsedSeconds * PlaybackRate) % range
+                overlay.setProps({ layers: [createLayer(voyages, currentTime, TrailLengthSeconds)] })
+            }
             animationFrame = requestAnimationFrame(animate)
         }
 

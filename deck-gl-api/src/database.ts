@@ -40,6 +40,13 @@ type DatasetMetadataRow = {
     dataset_legend: DatasetLegendItem[]
 }
 
+type VesselTypeBreakdownRow = {
+    group_name: string
+    color: string
+    description: string
+    vessel_count: number
+}
+
 export type Basemap = {
     id: string
     name: string
@@ -68,6 +75,22 @@ export type DatasetInfo = {
 export type DatasetMetadata = {
     info: DatasetInfo
     legend: DatasetLegendItem[]
+}
+
+export type VesselTypeBreakdown = {
+    datasetId: string
+    totalVessels: number
+    hierarchy: {
+        name: string
+        children: Array<{
+            name: string
+            color: string
+            children: Array<{
+                name: string
+                value: number
+            }>
+        }>
+    }
 }
 
 type VoyageRow = {
@@ -164,6 +187,25 @@ export class Database {
         }
     }
 
+    async getDataset(id: string): Promise<Dataset | null> {
+        const result = await this.pool.query<DatasetRow>(`
+            SELECT id::text, location_name, voyage_date::text, bounds, view_bounds
+            FROM ais.ais_dataset
+            WHERE id = $1::bigint
+        `, [id])
+        const row = result.rows[0]
+
+        if (!row) return null
+
+        return {
+            id: row.id,
+            locationName: row.location_name,
+            voyageDate: row.voyage_date,
+            bounds: row.bounds,
+            viewBounds: row.view_bounds
+        }
+    }
+
     async getDatasetMetadata(dataset: Dataset): Promise<DatasetMetadata> {
         const result = await this.pool.query<DatasetMetadataRow>(`
             WITH voyage_reports AS (
@@ -236,6 +278,85 @@ export class Database {
                 countryCount: row.country_count
             },
             legend: row.dataset_legend
+        }
+    }
+
+    async getVesselTypeBreakdown(dataset: Dataset): Promise<VesselTypeBreakdown> {
+        const result = await this.pool.query<VesselTypeBreakdownRow>(`
+            WITH voyage_reports AS (
+                SELECT
+                    voyage.id AS voyage_id,
+                    voyage.mmsi,
+                    vessel_type.group_name,
+                    vessel_type.description,
+                    COALESCE(vessel_color.color, '#808080') AS color,
+                    count(*) OVER (PARTITION BY voyage.id) AS position_count
+                FROM ais.vessel_voyage AS voyage
+                JOIN ais.vessel AS vessel
+                  ON vessel.mmsi = voyage.mmsi
+                LEFT JOIN ais.vessel_type AS vessel_type
+                  ON vessel_type.code = vessel.ship_type
+                LEFT JOIN ais.vessel_color AS vessel_color
+                  ON vessel_color.group_name = vessel_type.group_name
+                JOIN ais.position_report AS report
+                  ON report.voyage_id = voyage.id
+                WHERE voyage.voyage_date = $1::date
+                  AND ST_Intersects(
+                      report.position,
+                      ST_MakeEnvelope($2, $3, $4, $5, 4326)
+                  )
+            ),
+            visible_vessels AS (
+                SELECT DISTINCT mmsi, group_name, description, color
+                FROM voyage_reports
+                WHERE position_count >= 2
+                  AND group_name IS NOT NULL
+                  AND group_name NOT IN ('Other', 'Not available')
+            ),
+            type_counts AS (
+                SELECT group_name, color, description, count(*)::integer AS vessel_count
+                FROM visible_vessels
+                GROUP BY group_name, color, description
+            ),
+            group_counts AS (
+                SELECT group_name, color, sum(vessel_count)::integer AS vessel_count
+                FROM type_counts
+                GROUP BY group_name, color
+            )
+            SELECT
+                type_counts.group_name,
+                type_counts.color,
+                type_counts.description,
+                type_counts.vessel_count
+            FROM type_counts
+            JOIN group_counts
+              ON group_counts.group_name = type_counts.group_name
+             AND group_counts.color = type_counts.color
+            ORDER BY
+                group_counts.vessel_count DESC,
+                type_counts.group_name,
+                type_counts.vessel_count DESC,
+                type_counts.description
+        `, [dataset.voyageDate, ...dataset.bounds])
+        const groups = new Map<string, VesselTypeBreakdown['hierarchy']['children'][number]>()
+        let totalVessels = 0
+
+        for (const row of result.rows) {
+            let group = groups.get(row.group_name)
+
+            if (!group) {
+                group = { name: row.group_name, color: row.color, children: [] }
+                groups.set(row.group_name, group)
+            }
+
+            group.children.push({ name: row.description, value: row.vessel_count })
+            totalVessels += row.vessel_count
+        }
+
+        return {
+            datasetId: dataset.id,
+            totalVessels,
+            hierarchy: { name: 'Vessels', children: [...groups.values()] }
         }
     }
 
