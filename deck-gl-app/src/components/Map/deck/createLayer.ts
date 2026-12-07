@@ -26,7 +26,7 @@ const createLayer = (
     currentTime,
     trailLength,
     fadeTrail: true,
-    widthMinPixels: 3.5,
+    widthMinPixels: 3,
     capRounded: true,
     jointRounded: true,
     opacity: 0.9,

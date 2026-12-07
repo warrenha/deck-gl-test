@@ -45,10 +45,10 @@ const Map = () => {
     }, [basemap])
 
     useEffect(() => {
-        if (!map || !dataset || !basemap) return
+        if (!map || !dataset) return
 
-        map.fitBounds(dataset.bounds, { padding: basemap.padding })
-    }, [basemap, dataset, map])
+        map.fitBounds(dataset.viewBounds ?? dataset.bounds, { padding: 0 })
+    }, [dataset, map])
 
     return (
         <>

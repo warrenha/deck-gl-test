@@ -26,7 +26,7 @@ const getCurrentSpeed = (trip: VesselTrip, currentTime: number): number | null =
 
     for (const point of trip.waypoints) {
         if (point.timestamp > currentTime) break
-        speed = point.speedOverGroundKnots
+        speed = Number.isFinite(point.speedOverGroundKnots) ? point.speedOverGroundKnots : null
     }
 
     return speed

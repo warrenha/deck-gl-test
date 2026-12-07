@@ -23,6 +23,7 @@ type DatasetRow = {
     location_name: string
     voyage_date: string
     bounds: [west: number, south: number, east: number, north: number]
+    view_bounds: [west: number, south: number, east: number, north: number] | null
 }
 
 export type Basemap = {
@@ -40,6 +41,7 @@ export type Dataset = {
     locationName: string
     voyageDate: string
     bounds: [west: number, south: number, east: number, north: number]
+    viewBounds: [west: number, south: number, east: number, north: number] | null
 }
 
 type VoyageRow = {
@@ -119,7 +121,7 @@ export class Database {
 
     async getActiveDataset(): Promise<Dataset | null> {
         const result = await this.pool.query<DatasetRow>(`
-            SELECT id::text, location_name, voyage_date::text, bounds
+            SELECT id::text, location_name, voyage_date::text, bounds, view_bounds
             FROM ais.ais_dataset
             WHERE is_active
         `)
@@ -131,7 +133,8 @@ export class Database {
             id: row.id,
             locationName: row.location_name,
             voyageDate: row.voyage_date,
-            bounds: row.bounds
+            bounds: row.bounds,
+            viewBounds: row.view_bounds
         }
     }
 
