@@ -1,7 +1,7 @@
 import './MapInfoOverlay.css'
 
-import type { Dataset } from '../../types/Dataset'
-import type { DatasetInfo } from '../../types/DatasetInfo'
+import type { Dataset } from '../../../types/Dataset'
+import type { DatasetInfo } from '../../../types/DatasetInfo'
 
 type Props = {
     dataset: Dataset | null

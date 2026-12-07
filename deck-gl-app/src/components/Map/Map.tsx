@@ -4,10 +4,10 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 
 import LayerInspector from './LayerInspector'
-import MapInfoOverlay from './MapInfoOverlay'
-import MapLegendOverlay from './MapLegendOverlay'
 import MapControls from './controls/MapControls'
 import VesselTripsOverlay from './deck/VesselTripsOverlay'
+import MapInfoOverlay from './overlay/MapInfoOverlay'
+import MapLegendOverlay from './overlay/MapLegendOverlay'
 
 import { applyMapStyleOverrides } from './mapStyle'
 import { useBasemap } from './useBasemap'

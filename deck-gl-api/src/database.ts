@@ -171,7 +171,7 @@ export class Database {
                     voyage.id AS voyage_id,
                     voyage.mmsi,
                     vessel.flag,
-                    COALESCE(vessel_type.group_name, 'Unknown') AS group_name,
+                    vessel_type.group_name,
                     COALESCE(vessel_color.color, '#808080') AS color,
                     report.received_at,
                     count(*) OVER (PARTITION BY voyage.id) AS position_count
@@ -202,9 +202,11 @@ export class Database {
             legend_rows AS (
                 SELECT group_name, color, count(*)::integer AS vessel_count
                 FROM visible_vessels
+                WHERE group_name IS NOT NULL
+                  AND group_name NOT IN ('Other', 'Not available')
                 GROUP BY group_name, color
                 ORDER BY vessel_count DESC, group_name
-                LIMIT 5
+                LIMIT 6
             )
             SELECT
                 min(received_at) AS start_time,
