@@ -13,8 +13,8 @@ type Props = {
     voyages: VesselTrip[]
 }
 
-const AnimationDurationMilliseconds = 30_000
-const TrailFraction = 0.25
+const PlaybackRate = 240
+const TrailLengthSeconds = 15 * 60
 
 const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
     let start = Number.POSITIVE_INFINITY
@@ -37,12 +37,11 @@ const VesselTripsOverlay = (props: Props) => {
         const [start, end] = getTimeRange(voyages)
         const hasVoyages = Number.isFinite(start) && Number.isFinite(end)
         const range = hasVoyages ? Math.max(end - start, 1) : 1
-        const trailLength = Math.max(60, range * TrailFraction)
         let currentTime = start
 
         const overlay = new MapLibreOverlay({
             interleaved: false,
-            layers: hasVoyages ? [createLayer(voyages, start, trailLength)] : [],
+            layers: hasVoyages ? [createLayer(voyages, start, TrailLengthSeconds)] : [],
             getTooltip: (info) => getTooltip(info, currentTime)
         })
         let animationFrame: number | undefined
@@ -52,11 +51,10 @@ const VesselTripsOverlay = (props: Props) => {
 
         const animate = (time: number): void => {
             animationStart ??= time
-            const progress = ((time - animationStart) % AnimationDurationMilliseconds) /
-                AnimationDurationMilliseconds
-            currentTime = start + range * progress
+            const elapsedSeconds = (time - animationStart) / 1_000
+            currentTime = start + (elapsedSeconds * PlaybackRate) % range
 
-            overlay.setProps({ layers: [createLayer(voyages, currentTime, trailLength)] })
+            overlay.setProps({ layers: [createLayer(voyages, currentTime, TrailLengthSeconds)] })
             animationFrame = requestAnimationFrame(animate)
         }
 

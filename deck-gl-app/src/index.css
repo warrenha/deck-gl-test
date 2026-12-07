@@ -10,6 +10,11 @@ body {
     overflow-y: auto;
 }
 
+.page-title {
+    font: 600 18px/1.3 system-ui, sans-serif;
+    margin: 16px;
+}
+
 .map-footer-space {
     height: 50px;
 }
