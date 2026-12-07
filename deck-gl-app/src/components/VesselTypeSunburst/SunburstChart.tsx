@@ -17,7 +17,7 @@ type ChartNode = {
     children?: ChartNode[]
 }
 
-const ChartSize = 600
+const ChartSize = 540
 const InnerRadius = 68
 const RingWidth = 96
 const DefaultColor = '#808080'
@@ -48,10 +48,13 @@ const getColor = (d: HierarchyRectangularNode<ChartNode>): string => {
 
 const getLabelTransform = (d: HierarchyRectangularNode<ChartNode>): string => {
     const angle = (d.x0 + d.x1) / 2 * 180 / Math.PI
-    const radius = InnerRadius + ((d.y0 + d.y1) / 2 - 1) * RingWidth
+    const radius = InnerRadius + (d.y0 - 1) * RingWidth + 8
 
     return `rotate(${angle - 90}) translate(${radius},0) rotate(${angle < 180 ? 0 : 180})`
 }
+
+const getLabelAnchor = (d: HierarchyRectangularNode<ChartNode>): 'start' | 'end' =>
+    (d.x0 + d.x1) / 2 < Math.PI ? 'start' : 'end'
 
 const getPath = (d: HierarchyRectangularNode<ChartNode>): string =>
     d.ancestors().reverse().slice(1).map((a) => a.data.name).join(' → ')
@@ -125,8 +128,12 @@ const SunburstChart = (props: Props) => {
                                 <title>{getTooltip(d, total)}</title>
                             </path>
                             {angle > (d.depth === 1 ? 0.13 : 0.3) && (
-                                <text className="vessel-type-sunburst__label" transform={getLabelTransform(d)}>
-                                    {d.data.name}
+                                <text
+                                    className="vessel-type-sunburst__label"
+                                    transform={getLabelTransform(d)}
+                                    textAnchor={getLabelAnchor(d)}
+                                >
+                                    {d.depth === 1 ? d.data.name.toLowerCase() : d.data.name}
                                 </text>
                             )}
                         </g>
