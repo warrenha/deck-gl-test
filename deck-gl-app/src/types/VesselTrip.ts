@@ -1,4 +1,5 @@
 import type { Dataset } from './Dataset'
+import type { DatasetInfo } from './DatasetInfo'
 
 export type VesselWaypoint = {
     coordinates: [longitude: number, latitude: number]
@@ -21,6 +22,7 @@ export type VesselTrip = {
 
 export type VoyagesResponse = {
     dataset: Dataset
+    datasetInfo: DatasetInfo
     timeOrigin: string
     voyages: VesselTrip[]
 }

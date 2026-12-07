@@ -1,7 +1,12 @@
+.map-container {
+    position: relative;
+    width: 100%;
+}
+
 .map {
     position: relative;
     width: 100%;
-    height: 650px;
+    height: 550px;
 }
 
 .maplibregl-canvas:focus {

@@ -3,8 +3,8 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 
-import DatasetStatus from './DatasetStatus'
 import LayerInspector from './LayerInspector'
+import MapInfoOverlay from './MapInfoOverlay'
 import MapControls from './controls/MapControls'
 import VesselTripsOverlay from './deck/VesselTripsOverlay'
 
@@ -20,7 +20,7 @@ const Map = () => {
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()
-    const { dataset, voyages, loading, error } = useVoyages()
+    const { dataset, datasetInfo, voyages, loading, error } = useVoyages()
 
     useEffect(() => {
         if (!container.current || !basemap) return
@@ -52,15 +52,12 @@ const Map = () => {
 
     return (
         <>
-            <DatasetStatus
-                dataset={dataset}
-                loading={loading}
-                error={error}
-                voyageCount={voyages.length}
-            />
             {basemapLoading && <p className="map-message">Loading basemap…</p>}
             {basemapError && <p className="map-message map-message-error">{basemapError}</p>}
-            <div className="map" ref={container} />
+            <div className="map-container">
+                <div className="map" ref={container} />
+                <MapInfoOverlay dataset={dataset} info={datasetInfo} loading={loading} error={error} />
+            </div>
             {map && (
                 <>
                     <LayerInspector map={map} />

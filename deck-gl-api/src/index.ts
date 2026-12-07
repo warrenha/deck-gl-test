@@ -50,10 +50,14 @@ const server = createServer(async (request, response) => {
                 return
             }
 
-            const result = await database.getVoyages(dataset)
+            const [result, datasetInfo] = await Promise.all([
+                database.getVoyages(dataset),
+                database.getDatasetInfo(dataset)
+            ])
 
             writeJson(response, 200, {
                 dataset,
+                datasetInfo,
                 timeOrigin: result.timeOrigin,
                 voyages: result.voyages
             })

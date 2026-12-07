@@ -26,6 +26,13 @@ type DatasetRow = {
     view_bounds: [west: number, south: number, east: number, north: number] | null
 }
 
+type DatasetInfoRow = {
+    start_time: Date | null
+    end_time: Date | null
+    vessel_count: number
+    country_count: number
+}
+
 export type Basemap = {
     id: string
     name: string
@@ -42,6 +49,13 @@ export type Dataset = {
     voyageDate: string
     bounds: [west: number, south: number, east: number, north: number]
     viewBounds: [west: number, south: number, east: number, north: number] | null
+}
+
+export type DatasetInfo = {
+    startTime: string | null
+    endTime: string | null
+    vesselCount: number
+    countryCount: number
 }
 
 type VoyageRow = {
@@ -135,6 +149,44 @@ export class Database {
             voyageDate: row.voyage_date,
             bounds: row.bounds,
             viewBounds: row.view_bounds
+        }
+    }
+
+    async getDatasetInfo(dataset: Dataset): Promise<DatasetInfo> {
+        const result = await this.pool.query<DatasetInfoRow>(`
+            WITH voyage_reports AS (
+                SELECT
+                    voyage.id AS voyage_id,
+                    voyage.mmsi,
+                    vessel.flag,
+                    report.received_at,
+                    count(*) OVER (PARTITION BY voyage.id) AS position_count
+                FROM ais.vessel_voyage AS voyage
+                JOIN ais.vessel AS vessel
+                  ON vessel.mmsi = voyage.mmsi
+                JOIN ais.position_report AS report
+                  ON report.voyage_id = voyage.id
+                WHERE voyage.voyage_date = $1::date
+                  AND ST_Intersects(
+                      report.position,
+                      ST_MakeEnvelope($2, $3, $4, $5, 4326)
+                  )
+            )
+            SELECT
+                min(received_at) AS start_time,
+                max(received_at) AS end_time,
+                count(DISTINCT mmsi)::integer AS vessel_count,
+                count(DISTINCT flag)::integer AS country_count
+            FROM voyage_reports
+            WHERE position_count >= 2
+        `, [dataset.voyageDate, ...dataset.bounds])
+        const row = result.rows[0]!
+
+        return {
+            startTime: row.start_time?.toISOString() ?? null,
+            endTime: row.end_time?.toISOString() ?? null,
+            vesselCount: row.vessel_count,
+            countryCount: row.country_count
         }
     }
 
