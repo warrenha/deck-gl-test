@@ -26,11 +26,18 @@ type DatasetRow = {
     view_bounds: [west: number, south: number, east: number, north: number] | null
 }
 
-type DatasetInfoRow = {
+export type DatasetLegendItem = {
+    groupName: string
+    color: string
+    vesselCount: number
+}
+
+type DatasetMetadataRow = {
     start_time: Date | null
     end_time: Date | null
     vessel_count: number
     country_count: number
+    dataset_legend: DatasetLegendItem[]
 }
 
 export type Basemap = {
@@ -56,6 +63,11 @@ export type DatasetInfo = {
     endTime: string | null
     vesselCount: number
     countryCount: number
+}
+
+export type DatasetMetadata = {
+    info: DatasetInfo
+    legend: DatasetLegendItem[]
 }
 
 type VoyageRow = {
@@ -152,18 +164,24 @@ export class Database {
         }
     }
 
-    async getDatasetInfo(dataset: Dataset): Promise<DatasetInfo> {
-        const result = await this.pool.query<DatasetInfoRow>(`
+    async getDatasetMetadata(dataset: Dataset): Promise<DatasetMetadata> {
+        const result = await this.pool.query<DatasetMetadataRow>(`
             WITH voyage_reports AS (
                 SELECT
                     voyage.id AS voyage_id,
                     voyage.mmsi,
                     vessel.flag,
+                    COALESCE(vessel_type.group_name, 'Unknown') AS group_name,
+                    COALESCE(vessel_color.color, '#808080') AS color,
                     report.received_at,
                     count(*) OVER (PARTITION BY voyage.id) AS position_count
                 FROM ais.vessel_voyage AS voyage
                 JOIN ais.vessel AS vessel
                   ON vessel.mmsi = voyage.mmsi
+                LEFT JOIN ais.vessel_type AS vessel_type
+                  ON vessel_type.code = vessel.ship_type
+                LEFT JOIN ais.vessel_color AS vessel_color
+                  ON vessel_color.group_name = vessel_type.group_name
                 JOIN ais.position_report AS report
                   ON report.voyage_id = voyage.id
                 WHERE voyage.voyage_date = $1::date
@@ -171,22 +189,51 @@ export class Database {
                       report.position,
                       ST_MakeEnvelope($2, $3, $4, $5, 4326)
                   )
+            ),
+            visible_reports AS (
+                SELECT *
+                FROM voyage_reports
+                WHERE position_count >= 2
+            ),
+            visible_vessels AS (
+                SELECT DISTINCT mmsi, flag, group_name, color
+                FROM visible_reports
+            ),
+            legend_rows AS (
+                SELECT group_name, color, count(*)::integer AS vessel_count
+                FROM visible_vessels
+                GROUP BY group_name, color
+                ORDER BY vessel_count DESC, group_name
+                LIMIT 5
             )
             SELECT
                 min(received_at) AS start_time,
                 max(received_at) AS end_time,
-                count(DISTINCT mmsi)::integer AS vessel_count,
-                count(DISTINCT flag)::integer AS country_count
-            FROM voyage_reports
-            WHERE position_count >= 2
+                (SELECT count(*)::integer FROM visible_vessels) AS vessel_count,
+                (SELECT count(DISTINCT flag)::integer FROM visible_vessels) AS country_count,
+                COALESCE((
+                    SELECT jsonb_agg(
+                        jsonb_build_object(
+                            'groupName', group_name,
+                            'color', color,
+                            'vesselCount', vessel_count
+                        )
+                        ORDER BY vessel_count DESC, group_name
+                    )
+                    FROM legend_rows
+                ), '[]'::jsonb) AS dataset_legend
+            FROM visible_reports
         `, [dataset.voyageDate, ...dataset.bounds])
         const row = result.rows[0]!
 
         return {
-            startTime: row.start_time?.toISOString() ?? null,
-            endTime: row.end_time?.toISOString() ?? null,
-            vesselCount: row.vessel_count,
-            countryCount: row.country_count
+            info: {
+                startTime: row.start_time?.toISOString() ?? null,
+                endTime: row.end_time?.toISOString() ?? null,
+                vesselCount: row.vessel_count,
+                countryCount: row.country_count
+            },
+            legend: row.dataset_legend
         }
     }
 
