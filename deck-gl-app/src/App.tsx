@@ -12,7 +12,9 @@ const App = (): ReactElement => {
     const { datasets, loading, error } = useDatasets()
 
     useEffect(() => {
-        setDatasetId((id) => id && datasets.some((d) => d.id === id) ? id : datasets[0]?.id ?? null)
+        const defaultId = datasets.find((d) => d.isDefault)?.id ?? datasets[0]?.id ?? null
+
+        setDatasetId((id) => id && datasets.some((d) => d.id === id) ? id : defaultId)
     }, [datasets])
 
     return (

@@ -25,6 +25,7 @@ type DatasetRow = {
     bounds: [west: number, south: number, east: number, north: number]
     view_bounds: [west: number, south: number, east: number, north: number] | null
     trail_length_multiplier: number
+    is_default: boolean
 }
 
 export type DatasetLegendItem = {
@@ -75,6 +76,7 @@ export type Dataset = {
     bounds: [west: number, south: number, east: number, north: number]
     viewBounds: [west: number, south: number, east: number, north: number] | null
     trailLengthMultiplier: number
+    isDefault: boolean
 }
 
 export type DatasetInfo = {
@@ -199,10 +201,11 @@ export class Database {
                 voyage_date::text,
                 bounds,
                 view_bounds,
-                trail_length_multiplier::double precision AS trail_length_multiplier
+                trail_length_multiplier::double precision AS trail_length_multiplier,
+                is_default
             FROM ais.ais_dataset
             WHERE is_active
-            ORDER BY location_name, voyage_date DESC, id DESC
+            ORDER BY is_default DESC, location_name, voyage_date DESC, id DESC
         `)
         return result.rows.map((row) => ({
             id: row.id,
@@ -210,7 +213,8 @@ export class Database {
             voyageDate: row.voyage_date,
             bounds: row.bounds,
             viewBounds: row.view_bounds,
-            trailLengthMultiplier: row.trail_length_multiplier
+            trailLengthMultiplier: row.trail_length_multiplier,
+            isDefault: row.is_default
         }))
     }
 
@@ -222,7 +226,8 @@ export class Database {
                 voyage_date::text,
                 bounds,
                 view_bounds,
-                trail_length_multiplier::double precision AS trail_length_multiplier
+                trail_length_multiplier::double precision AS trail_length_multiplier,
+                is_default
             FROM ais.ais_dataset
             WHERE id = $1::bigint
         `, [id])
@@ -236,7 +241,8 @@ export class Database {
             voyageDate: row.voyage_date,
             bounds: row.bounds,
             viewBounds: row.view_bounds,
-            trailLengthMultiplier: row.trail_length_multiplier
+            trailLengthMultiplier: row.trail_length_multiplier,
+            isDefault: row.is_default
         }
     }
 
