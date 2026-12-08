@@ -1,7 +1,7 @@
 # Docker Compose stack
 
-The stack runs PostgreSQL with PostGIS, the TypeScript API, and the built React application as separate ARM64-compatible
-containers. Nginx serves the application and proxies `/api` requests to the API container.
+The stack runs PostgreSQL with PostGIS, the TypeScript API, the built React application, and a Cloudflare Tunnel connector as
+separate ARM64-compatible containers. Nginx serves the application and proxies `/api` requests to the API container.
 
 Create the local environment file and replace the example password:
 
@@ -9,6 +9,9 @@ Create the local environment file and replace the example password:
 cd docker
 cp .env.example .env
 ```
+
+Also replace `CLOUDFLARE_TUNNEL_TOKEN` with the token for the `kudamono` tunnel. Keep `docker/.env` private; it is excluded
+from Git.
 
 Build and start the complete stack:
 
@@ -59,8 +62,39 @@ Check its status and logs:
 
 ```sh
 docker compose ps
-docker compose logs -f postgres api app
+docker compose logs -f postgres api app cloudflared
 ```
+
+## Cloudflare Tunnel
+
+Create a remotely managed tunnel in Cloudflare named `kudamono`, then copy its token into `docker/.env`:
+
+```env
+CLOUDFLARE_TUNNEL_TOKEN=eyJ...
+```
+
+In the tunnel's **Routes** tab, add a **Published application** route with:
+
+- Hostname: `vessels.karasu.co.uk`
+- Service URL: `http://app:80`
+
+The service name `app` is resolved over the private Compose network. Do not use `localhost`, because from the connector
+container that would refer to the connector itself.
+
+Start or restart the connector and check its status:
+
+```sh
+docker compose up -d cloudflared
+docker compose ps cloudflared
+docker compose logs -f cloudflared
+```
+
+Once the tunnel reports that it is connected, the application is available at `https://vessels.karasu.co.uk/` without
+forwarding ports on the router.
+
+To make `https://karasu.co.uk/vessel-tracks` the public entry point, create a Cloudflare **Redirect Rule** that matches that
+path and sends it to `https://vessels.karasu.co.uk/`. Use a temporary `302` while testing, then change it to `301` when the
+address is settled.
 
 Stop the container without deleting its data:
 
