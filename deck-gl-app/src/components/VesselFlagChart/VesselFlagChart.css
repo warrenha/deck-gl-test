@@ -36,7 +36,7 @@
     flex-wrap: wrap;
     gap: 6px 16px;
     list-style: none;
-    margin: 0 0 8px 180px;
+    margin: 8px 0 0 180px;
     padding: 0;
 }
 
@@ -53,12 +53,12 @@
 }
 
 .vessel-flag-chart__axis-line {
-    stroke: #777;
+    stroke: #dddddd;
     stroke-width: 1px;
 }
 
 .vessel-flag-chart__grid-line {
-    stroke: #ddd;
+    stroke: #e7e7e7;
     stroke-width: 1px;
 }
 

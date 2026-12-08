@@ -1,4 +1,5 @@
 import { format } from 'd3-format'
+import { quantize } from 'd3-interpolate'
 import { scaleLinear } from 'd3-scale'
 import { useEffect, useRef, useState } from 'react'
 
@@ -24,15 +25,18 @@ const FlagX = LeftMargin - BarGap - FlagWidth
 const CountryX = FlagX - LabelGap
 const TickFormatter = format('.2~s')
 const CountFormatter = new Intl.NumberFormat('en')
-const ContinentOrder: Continent[] = ['Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America', 'Unknown']
+
+const ContinentOrder: Continent[] = [
+    'Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America', 'Unknown'
+]
 const ContinentColors: Record<Continent, string> = {
-    Africa: '#d3a55d',
-    Asia: '#d88478',
-    Europe: '#6f9ec4',
-    'North America': '#75a77c',
-    Oceania: '#9b88bd',
-    'South America': '#bf7f9e',
-    Unknown: '#999999'
+    Africa: '#caa452',
+    Asia: '#f73f3f',
+    Europe: '#56cc56',
+    'North America': '#3e98da',
+    Oceania: '#d546d5',
+    'South America': '#58d2d2',
+    Unknown: '#cecece'
 }
 
 const shortenName = (name: string): string => name.length > 27 ? `${name.slice(0, 26)}…` : name
@@ -74,16 +78,6 @@ const HorizontalBarChart = (props: Props) => {
 
     return (
         <div className="vessel-flag-chart__scroll" ref={container}>
-            <ul className="vessel-flag-chart__legend" aria-label="Continent colours">
-                {continents.map((continent) => (
-                    <li key={continent}>
-                        <svg aria-hidden="true" width="9" height="9">
-                            <rect width="9" height="9" rx="2" fill={ContinentColors[continent]} />
-                        </svg>
-                        {continent}
-                    </li>
-                ))}
-            </ul>
             <svg
                 className="vessel-flag-chart__chart"
                 width={chartWidth}
@@ -172,6 +166,16 @@ const HorizontalBarChart = (props: Props) => {
                     )
                 })}
             </svg>
+            <ul className="vessel-flag-chart__legend" aria-label="Continent colours">
+                {continents.map((continent) => (
+                    <li key={continent}>
+                        <svg aria-hidden="true" width="9" height="9">
+                            <rect width="9" height="9" rx="2" fill={ContinentColors[continent]} />
+                        </svg>
+                        {continent}
+                    </li>
+                ))}
+            </ul>
         </div>
     )
 }
