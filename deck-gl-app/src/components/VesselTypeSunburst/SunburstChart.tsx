@@ -24,11 +24,16 @@ type Position = {
     y1: number
 }
 
+type TypeGroup = VesselTypeBreakdown['hierarchy']['children'][number]
+
 const ChartSize = 540
 const InnerRadius = 68
 const RingWidth = 96
 const AnimationDurationMilliseconds = 750
+const MinimumGroupAngle = 0.13
+const MinimumTypeAngle = 0.3
 const DefaultColor = '#808080'
+const OtherColor = '#888888'
 const CountFormatter = new Intl.NumberFormat('en')
 
 const Arc = arc<HierarchyRectangularNode<ChartNode>>()
@@ -74,18 +79,49 @@ const getPath = (d: HierarchyRectangularNode<ChartNode>): string =>
 const getTooltip = (d: HierarchyRectangularNode<ChartNode>, total: number): string => {
     const value = d.value ?? 0
     const percentage = total > 0 ? value / total * 100 : 0
+    const path = d.ancestors().reverse().slice(1).map((a) => a.data.name).join('\n')
 
-    return `${getPath(d)}\n${CountFormatter.format(value)} vessels (${percentage.toFixed(1)}%)`
+    return `${path}\n${CountFormatter.format(value)} vessels (${percentage.toFixed(1)}%)`
 }
 
-const getChartData = (breakdown: VesselTypeBreakdown): ChartNode => ({
-    name: breakdown.hierarchy.name,
-    children: breakdown.hierarchy.children.map((g) => ({
-        name: g.name,
-        color: g.color,
-        children: g.children.map((t) => ({ name: t.name, value: t.value }))
-    }))
+const getGroupValue = (g: TypeGroup): number => g.children.reduce((sum, t) => sum + t.value, 0)
+
+const getChartGroup = (g: TypeGroup): ChartNode => ({
+    name: g.name,
+    color: g.color,
+    children: g.children.map((t) => ({ name: t.name, value: t.value }))
 })
+
+const getOtherGroup = (groups: TypeGroup[]): ChartNode => {
+    const types = new Map<string, number>()
+
+    for (const group of groups) {
+        for (const type of group.children) {
+            types.set(type.name, (types.get(type.name) ?? 0) + type.value)
+        }
+    }
+
+    return {
+        name: 'Other',
+        color: OtherColor,
+        children: [...types].map(([name, value]) => ({ name, value }))
+    }
+}
+
+const getChartData = (breakdown: VesselTypeBreakdown): ChartNode => {
+    const smallGroups = breakdown.hierarchy.children.filter((g) =>
+        getGroupValue(g) / breakdown.totalVessels * 2 * Math.PI <= MinimumGroupAngle
+    )
+    const groups = smallGroups.length > 1
+        ? breakdown.hierarchy.children.filter((g) => !smallGroups.includes(g)).map(getChartGroup)
+            .concat(getOtherGroup(smallGroups))
+        : breakdown.hierarchy.children.map(getChartGroup)
+
+    return {
+        name: breakdown.hierarchy.name,
+        children: groups
+    }
+}
 
 const copyPosition = (d: HierarchyRectangularNode<ChartNode>): Position => ({
     x0: d.x0,
@@ -114,7 +150,7 @@ const getTargetPosition = (
 }
 
 const shouldShowLabel = (d: HierarchyRectangularNode<ChartNode>): boolean => {
-    const minimumAngle = d.depth === 1 ? 0.13 : 0.3
+    const minimumAngle = d.depth === 1 ? MinimumGroupAngle : MinimumTypeAngle
 
     return d.y0 >= 0.95 && d.y1 <= 3.05 && d.x1 - d.x0 > minimumAngle
 }

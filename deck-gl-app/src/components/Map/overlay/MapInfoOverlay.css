@@ -19,6 +19,30 @@
     margin: 0 0 12px;
 }
 
+.map-info-overlay__dataset {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 12px;
+}
+
+.map-info-overlay__dataset span {
+    color: #666;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.map-info-overlay__dataset select {
+    background: #fff;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    color: #222;
+    font: inherit;
+    padding: 6px 8px;
+    width: 100%;
+}
+
 .map-info-overlay p {
     margin: 0 0 12px;
 }

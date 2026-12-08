@@ -210,7 +210,6 @@ export class Database {
 
         const [minLat, minLon, maxLat, maxLon] = boundingBox
         const bounds = [minLon, minLat, maxLon, maxLat]
-        const activeDate = dates.at(-1)!
         const client = await this.pool.connect()
 
         try {
@@ -224,26 +223,13 @@ export class Database {
                         bounds,
                         is_active
                     )
-                    VALUES ($1, $2, $3::double precision[], false)
+                    VALUES ($1, $2, $3::double precision[], true)
                     ON CONFLICT (location_name, voyage_date) DO UPDATE SET
                         bounds = EXCLUDED.bounds,
+                        is_active = true,
                         updated_at = now()
                 `, [locationName, voyageDate, bounds])
             }
-
-            await client.query(`
-                UPDATE ais.ais_dataset
-                SET is_active = false,
-                    updated_at = now()
-                WHERE is_active
-            `)
-            await client.query(`
-                UPDATE ais.ais_dataset
-                SET is_active = true,
-                    updated_at = now()
-                WHERE location_name = $1
-                  AND voyage_date = $2
-            `, [locationName, activeDate])
             await client.query('COMMIT')
             return dates.length
         } catch (error) {

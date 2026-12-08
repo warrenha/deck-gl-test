@@ -13,6 +13,7 @@ import MapLegendOverlay from './overlay/MapLegendOverlay'
 
 import { applyMapStyleOverrides } from './mapStyle'
 import { useBasemap } from './useBasemap'
+import { useDatasets } from './useDatasets'
 import { useVoyages } from './useVoyages'
 
 import './Map.css'
@@ -23,8 +24,23 @@ const Map = () => {
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const [playing, setPlaying] = useState(true)
+    const [datasetId, setDatasetId] = useState<string | null>(null)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()
-    const { dataset, datasetInfo, datasetLegend, voyages, loading, error } = useVoyages()
+    const { datasets, loading: datasetsLoading, error: datasetsError } = useDatasets()
+    const voyageState = useVoyages(datasetId)
+    const selectedDataset = datasets.find((d) => d.id === datasetId) ?? null
+    const voyagesLoaded = voyageState.dataset?.id === datasetId
+    const voyages = voyagesLoaded ? voyageState.voyages : []
+    const datasetInfo = voyagesLoaded ? voyageState.datasetInfo : null
+    const datasetLegend = voyagesLoaded ? voyageState.datasetLegend : []
+    const loading = datasetsLoading || voyageState.loading || Boolean(
+        selectedDataset && !voyagesLoaded && !voyageState.error
+    )
+    const error = datasetsError ?? voyageState.error
+
+    useEffect(() => {
+        setDatasetId((id) => id && datasets.some((d) => d.id === id) ? id : datasets[0]?.id ?? null)
+    }, [datasets])
 
     useEffect(() => {
         if (!container.current || !basemap) return
@@ -49,10 +65,10 @@ const Map = () => {
     }, [basemap])
 
     useEffect(() => {
-        if (!map || !dataset) return
+        if (!map || !selectedDataset) return
 
-        map.fitBounds(dataset.viewBounds ?? dataset.bounds, { padding: 0 })
-    }, [dataset, map])
+        map.fitBounds(selectedDataset.viewBounds ?? selectedDataset.bounds, { padding: 0 })
+    }, [map, selectedDataset])
 
     return (
         <>
@@ -60,7 +76,15 @@ const Map = () => {
             {basemapError && <p className="map-message map-message-error">{basemapError}</p>}
             <div className="map-container">
                 <div className="map" ref={container} />
-                <MapInfoOverlay dataset={dataset} info={datasetInfo} loading={loading} error={error} />
+                <MapInfoOverlay
+                    datasets={datasets}
+                    datasetId={datasetId}
+                    dataset={selectedDataset}
+                    info={datasetInfo}
+                    loading={loading}
+                    error={error}
+                    onDatasetChange={setDatasetId}
+                />
                 <MapLegendOverlay items={datasetLegend} />
             </div>
             {map && (
@@ -70,8 +94,8 @@ const Map = () => {
                     <MapControls map={map} playing={playing} onPlayingChange={setPlaying} />
                 </>
             )}
-            <VesselFlagChart datasetId={dataset?.id ?? null} />
-            <VesselTypeSunburst datasetId={dataset?.id ?? null} />
+            <VesselFlagChart datasetId={datasetId} />
+            <VesselTypeSunburst datasetId={datasetId} />
         </>
     )
 }

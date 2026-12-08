@@ -189,23 +189,20 @@ export class Database {
         }
     }
 
-    async getActiveDataset(): Promise<Dataset | null> {
+    async getActiveDatasets(): Promise<Dataset[]> {
         const result = await this.pool.query<DatasetRow>(`
             SELECT id::text, location_name, voyage_date::text, bounds, view_bounds
             FROM ais.ais_dataset
             WHERE is_active
+            ORDER BY location_name, voyage_date DESC, id DESC
         `)
-        const row = result.rows[0]
-
-        if (!row) return null
-
-        return {
+        return result.rows.map((row) => ({
             id: row.id,
             locationName: row.location_name,
             voyageDate: row.voyage_date,
             bounds: row.bounds,
             viewBounds: row.view_bounds
-        }
+        }))
     }
 
     async getDataset(id: string): Promise<Dataset | null> {

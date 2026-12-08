@@ -41,12 +41,25 @@ const server = createServer(async (request, response) => {
         return
     }
 
-    if (request.method === 'GET' && url.pathname === '/api/voyages') {
+    if (request.method === 'GET' && url.pathname === '/api/datasets') {
         try {
-            const dataset = await database.getActiveDataset()
+            const datasets = await database.getActiveDatasets()
+            writeJson(response, 200, datasets)
+        } catch (error) {
+            console.error('Unable to load AIS datasets', error)
+            writeJson(response, 500, { error: 'Unable to load AIS datasets' })
+        }
+        return
+    }
+
+    const voyagesMatch = /^\/api\/datasets\/(\d+)\/voyages$/.exec(url.pathname)
+
+    if (request.method === 'GET' && voyagesMatch) {
+        try {
+            const dataset = await database.getDataset(voyagesMatch[1]!)
 
             if (!dataset) {
-                writeJson(response, 404, { error: 'No active AIS dataset is configured' })
+                writeJson(response, 404, { error: 'AIS dataset not found' })
                 return
             }
 

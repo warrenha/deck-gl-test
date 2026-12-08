@@ -21,17 +21,23 @@ const InitialState: VoyageState = {
     datasetInfo: null,
     datasetLegend: [],
     voyages: [],
-    loading: true,
+    loading: false,
     error: null
 }
 
-export function useVoyages(): VoyageState {
+export function useVoyages(datasetId: string | null): VoyageState {
     const [state, setState] = useState<VoyageState>(InitialState)
 
     useEffect(() => {
-        const controller = new AbortController()
+        if (!datasetId) {
+            setState(InitialState)
+            return
+        }
 
-        fetchVoyages(controller.signal)
+        const controller = new AbortController()
+        setState({ ...InitialState, loading: true })
+
+        fetchVoyages(datasetId, controller.signal)
             .then((response) => {
                 setState({
                     dataset: response.dataset,
@@ -57,7 +63,7 @@ export function useVoyages(): VoyageState {
             })
 
         return () => controller.abort()
-    }, [])
+    }, [datasetId])
 
     return state
 }
