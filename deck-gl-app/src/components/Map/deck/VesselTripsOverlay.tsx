@@ -12,10 +12,11 @@ type Props = {
     map: MapLibreMap
     voyages: VesselTrip[]
     playing: boolean
+    trailLengthMultiplier: number
 }
 
 const PlaybackRate = 240
-const TrailLengthSeconds = 15 * 60
+const BaseTrailLengthSeconds = 15 * 60
 
 const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
     let start = Number.POSITIVE_INFINITY
@@ -32,7 +33,7 @@ const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
 }
 
 const VesselTripsOverlay = (props: Props) => {
-    const { map, voyages, playing } = props
+    const { map, voyages, playing, trailLengthMultiplier } = props
     const playingRef = useRef(playing)
 
     useEffect(() => {
@@ -43,11 +44,12 @@ const VesselTripsOverlay = (props: Props) => {
         const [start, end] = getTimeRange(voyages)
         const hasVoyages = Number.isFinite(start) && Number.isFinite(end)
         const range = hasVoyages ? Math.max(end - start, 1) : 1
+        const trailLength = BaseTrailLengthSeconds * trailLengthMultiplier
         let currentTime = start
 
         const overlay = new MapLibreOverlay({
             interleaved: false,
-            layers: hasVoyages ? [createLayer(voyages, start, TrailLengthSeconds)] : [],
+            layers: hasVoyages ? [createLayer(voyages, start, trailLength)] : [],
             getTooltip: (info) => getTooltip(info, currentTime)
         })
         let animationFrame: number | undefined
@@ -62,7 +64,7 @@ const VesselTripsOverlay = (props: Props) => {
 
             if (playingRef.current) {
                 currentTime = start + ((currentTime - start) + elapsedSeconds * PlaybackRate) % range
-                overlay.setProps({ layers: [createLayer(voyages, currentTime, TrailLengthSeconds)] })
+                overlay.setProps({ layers: [createLayer(voyages, currentTime, trailLength)] })
             }
             animationFrame = requestAnimationFrame(animate)
         }
@@ -73,7 +75,7 @@ const VesselTripsOverlay = (props: Props) => {
             if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
             if (map.hasControl(overlay)) map.removeControl(overlay)
         }
-    }, [map, voyages])
+    }, [map, trailLengthMultiplier, voyages])
 
     return null
 }

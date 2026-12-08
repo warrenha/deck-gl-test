@@ -16,12 +16,21 @@ body {
 }
 
 .page-header {
+    align-items: flex-end;
     box-sizing: border-box;
     color: #222;
+    display: flex;
     font: 14px/1.45 system-ui, sans-serif;
+    gap: 24px;
+    justify-content: space-between;
     margin: 16px auto;
     max-width: 960px;
     padding: 0 16px;
+}
+
+.page-header__copy {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .page-header h1 {
@@ -38,4 +47,12 @@ body {
 
 .map-footer-space {
     height: 50px;
+}
+
+@media (max-width: 600px) {
+    .page-header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+    }
 }

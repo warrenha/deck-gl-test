@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import { fetchDatasets } from '../../api/datasets'
+import { fetchDatasets } from '../api/datasets'
 
-import type { Dataset } from '../../types/Dataset'
+import type { Dataset } from '../types/Dataset'
 
 type State = {
     datasets: Dataset[]

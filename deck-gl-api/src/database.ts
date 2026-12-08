@@ -24,6 +24,7 @@ type DatasetRow = {
     voyage_date: string
     bounds: [west: number, south: number, east: number, north: number]
     view_bounds: [west: number, south: number, east: number, north: number] | null
+    trail_length_multiplier: number
 }
 
 export type DatasetLegendItem = {
@@ -73,6 +74,7 @@ export type Dataset = {
     voyageDate: string
     bounds: [west: number, south: number, east: number, north: number]
     viewBounds: [west: number, south: number, east: number, north: number] | null
+    trailLengthMultiplier: number
 }
 
 export type DatasetInfo = {
@@ -191,7 +193,13 @@ export class Database {
 
     async getActiveDatasets(): Promise<Dataset[]> {
         const result = await this.pool.query<DatasetRow>(`
-            SELECT id::text, location_name, voyage_date::text, bounds, view_bounds
+            SELECT
+                id::text,
+                location_name,
+                voyage_date::text,
+                bounds,
+                view_bounds,
+                trail_length_multiplier::double precision AS trail_length_multiplier
             FROM ais.ais_dataset
             WHERE is_active
             ORDER BY location_name, voyage_date DESC, id DESC
@@ -201,13 +209,20 @@ export class Database {
             locationName: row.location_name,
             voyageDate: row.voyage_date,
             bounds: row.bounds,
-            viewBounds: row.view_bounds
+            viewBounds: row.view_bounds,
+            trailLengthMultiplier: row.trail_length_multiplier
         }))
     }
 
     async getDataset(id: string): Promise<Dataset | null> {
         const result = await this.pool.query<DatasetRow>(`
-            SELECT id::text, location_name, voyage_date::text, bounds, view_bounds
+            SELECT
+                id::text,
+                location_name,
+                voyage_date::text,
+                bounds,
+                view_bounds,
+                trail_length_multiplier::double precision AS trail_length_multiplier
             FROM ais.ais_dataset
             WHERE id = $1::bigint
         `, [id])
@@ -220,7 +235,8 @@ export class Database {
             locationName: row.location_name,
             voyageDate: row.voyage_date,
             bounds: row.bounds,
-            viewBounds: row.view_bounds
+            viewBounds: row.view_bounds,
+            trailLengthMultiplier: row.trail_length_multiplier
         }
     }
 

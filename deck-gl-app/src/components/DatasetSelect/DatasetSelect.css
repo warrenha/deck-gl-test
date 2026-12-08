@@ -1,0 +1,30 @@
+.dataset-select {
+    display: flex;
+    flex: 0 0 230px;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.dataset-select span {
+    color: #666;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.dataset-select select {
+    background: #fff;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    color: #222;
+    font: inherit;
+    padding: 6px 8px;
+    width: 100%;
+}
+
+@media (max-width: 600px) {
+    .dataset-select {
+        flex-basis: auto;
+        width: 100%;
+    }
+}

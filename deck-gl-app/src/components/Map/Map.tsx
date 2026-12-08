@@ -11,22 +11,28 @@ import VesselTripsOverlay from './deck/VesselTripsOverlay'
 import MapInfoOverlay from './overlay/MapInfoOverlay'
 import MapLegendOverlay from './overlay/MapLegendOverlay'
 
+import './Map.css'
 import { applyMapStyleOverrides } from './mapStyle'
 import { useBasemap } from './useBasemap'
-import { useDatasets } from './useDatasets'
 import { useVoyages } from './useVoyages'
 
-import './Map.css'
+import type { Dataset } from '../../types/Dataset'
+
+type Props = {
+    datasets: Dataset[]
+    datasetId: string | null
+    datasetsLoading: boolean
+    datasetsError: string | null
+}
 
 setWorkerUrl(workerUrl)
 
-const Map = () => {
+const Map = (props: Props) => {
+    const { datasets, datasetId, datasetsLoading, datasetsError } = props
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const [playing, setPlaying] = useState(true)
-    const [datasetId, setDatasetId] = useState<string | null>(null)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()
-    const { datasets, loading: datasetsLoading, error: datasetsError } = useDatasets()
     const voyageState = useVoyages(datasetId)
     const selectedDataset = datasets.find((d) => d.id === datasetId) ?? null
     const voyagesLoaded = voyageState.dataset?.id === datasetId
@@ -37,10 +43,6 @@ const Map = () => {
         selectedDataset && !voyagesLoaded && !voyageState.error
     )
     const error = datasetsError ?? voyageState.error
-
-    useEffect(() => {
-        setDatasetId((id) => id && datasets.some((d) => d.id === id) ? id : datasets[0]?.id ?? null)
-    }, [datasets])
 
     useEffect(() => {
         if (!container.current || !basemap) return
@@ -77,20 +79,22 @@ const Map = () => {
             <div className="map-container">
                 <div className="map" ref={container} />
                 <MapInfoOverlay
-                    datasets={datasets}
-                    datasetId={datasetId}
                     dataset={selectedDataset}
                     info={datasetInfo}
                     loading={loading}
                     error={error}
-                    onDatasetChange={setDatasetId}
                 />
                 <MapLegendOverlay items={datasetLegend} />
             </div>
             {map && (
                 <>
                     <LayerInspector map={map} />
-                    <VesselTripsOverlay map={map} voyages={voyages} playing={playing} />
+                    <VesselTripsOverlay
+                        map={map}
+                        voyages={voyages}
+                        playing={playing}
+                        trailLengthMultiplier={selectedDataset?.trailLengthMultiplier ?? 1}
+                    />
                     <MapControls map={map} playing={playing} onPlayingChange={setPlaying} />
                 </>
             )}
