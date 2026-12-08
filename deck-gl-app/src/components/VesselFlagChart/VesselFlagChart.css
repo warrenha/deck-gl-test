@@ -1,0 +1,64 @@
+.vessel-flag-chart {
+    box-sizing: border-box;
+    color: #222;
+    font: 14px/1.45 system-ui, sans-serif;
+    margin: 32px auto 0;
+    max-width: 960px;
+    padding: 0 16px;
+}
+
+.vessel-flag-chart h2 {
+    font-size: 20px;
+    line-height: 1.3;
+    margin: 0 0 8px;
+}
+
+.vessel-flag-chart__description {
+    color: #555;
+    margin: 0 0 16px;
+}
+
+.vessel-flag-chart__error {
+    color: #a00;
+}
+
+.vessel-flag-chart__scroll {
+    overflow-x: auto;
+}
+
+.vessel-flag-chart__chart {
+    display: block;
+    min-width: 720px;
+    width: 100%;
+}
+
+.vessel-flag-chart__axis-line {
+    stroke: #777;
+    stroke-width: 1px;
+}
+
+.vessel-flag-chart__grid-line {
+    stroke: #ddd;
+    stroke-width: 1px;
+}
+
+.vessel-flag-chart__tick {
+    fill: #555;
+    font-size: 11px;
+}
+
+.vessel-flag-chart__country,
+.vessel-flag-chart__value {
+    dominant-baseline: middle;
+    fill: #222;
+    font-size: 12px;
+}
+
+.vessel-flag-chart__bar {
+    fill-opacity: 0.8;
+}
+
+.vessel-flag-chart__value {
+    fill: #555;
+    font-variant-numeric: tabular-nums;
+}

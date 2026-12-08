@@ -47,6 +47,14 @@ type VesselTypeBreakdownRow = {
     vessel_count: number
 }
 
+type VesselFlagBreakdownRow = {
+    total_vessels: number
+    countries: Array<{
+        countryCode: string
+        vesselCount: number
+    }>
+}
+
 export type Basemap = {
     id: string
     name: string
@@ -91,6 +99,15 @@ export type VesselTypeBreakdown = {
             }>
         }>
     }
+}
+
+export type VesselFlagBreakdown = {
+    datasetId: string
+    totalVessels: number
+    countries: Array<{
+        countryCode: string
+        vesselCount: number
+    }>
 }
 
 type VoyageRow = {
@@ -357,6 +374,64 @@ export class Database {
             datasetId: dataset.id,
             totalVessels,
             hierarchy: { name: 'Vessels', children: [...groups.values()] }
+        }
+    }
+
+    async getVesselFlagBreakdown(dataset: Dataset): Promise<VesselFlagBreakdown> {
+        const result = await this.pool.query<VesselFlagBreakdownRow>(`
+            WITH voyage_reports AS (
+                SELECT
+                    voyage.id AS voyage_id,
+                    voyage.mmsi,
+                    upper(btrim(vessel.flag)) AS country_code,
+                    count(*) OVER (PARTITION BY voyage.id) AS position_count
+                FROM ais.vessel_voyage AS voyage
+                JOIN ais.vessel AS vessel
+                  ON vessel.mmsi = voyage.mmsi
+                JOIN ais.position_report AS report
+                  ON report.voyage_id = voyage.id
+                WHERE voyage.voyage_date = $1::date
+                  AND ST_Intersects(
+                      report.position,
+                      ST_MakeEnvelope($2, $3, $4, $5, 4326)
+                  )
+            ),
+            visible_vessels AS (
+                SELECT DISTINCT mmsi, country_code
+                FROM voyage_reports
+                WHERE position_count >= 2
+                  AND country_code ~ '^[A-Z]{2}$'
+            ),
+            country_counts AS (
+                SELECT country_code, count(*)::integer AS vessel_count
+                FROM visible_vessels
+                GROUP BY country_code
+            ),
+            top_countries AS (
+                SELECT country_code, vessel_count
+                FROM country_counts
+                ORDER BY vessel_count DESC, country_code
+                LIMIT 20
+            )
+            SELECT
+                COALESCE((SELECT sum(vessel_count) FROM country_counts), 0)::integer AS total_vessels,
+                COALESCE((
+                    SELECT jsonb_agg(
+                        jsonb_build_object(
+                            'countryCode', country_code,
+                            'vesselCount', vessel_count
+                        )
+                        ORDER BY vessel_count DESC, country_code
+                    )
+                    FROM top_countries
+                ), '[]'::jsonb) AS countries
+        `, [dataset.voyageDate, ...dataset.bounds])
+        const row = result.rows[0]!
+
+        return {
+            datasetId: dataset.id,
+            totalVessels: row.total_vessels,
+            countries: row.countries
         }
     }
 

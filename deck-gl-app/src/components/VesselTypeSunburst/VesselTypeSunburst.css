@@ -50,8 +50,7 @@
 }
 
 .vessel-type-sunburst__centre.is-interactive:focus {
-    outline: 2px solid #777;
-    outline-offset: -4px;
+    outline: none;
 }
 
 .vessel-type-sunburst__label {
@@ -60,6 +59,7 @@
     font-family: sans-serif;
     font-size: 11px;
     pointer-events: none;
+    transition: opacity 150ms ease;
 }
 
 .vessel-type-sunburst__centre {

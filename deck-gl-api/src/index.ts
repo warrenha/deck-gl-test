@@ -89,6 +89,26 @@ const server = createServer(async (request, response) => {
         return
     }
 
+    const countryBreakdownMatch = /^\/api\/datasets\/(\d+)\/country-breakdown$/.exec(url.pathname)
+
+    if (request.method === 'GET' && countryBreakdownMatch) {
+        try {
+            const dataset = await database.getDataset(countryBreakdownMatch[1]!)
+
+            if (!dataset) {
+                writeJson(response, 404, { error: 'AIS dataset not found' })
+                return
+            }
+
+            const breakdown = await database.getVesselFlagBreakdown(dataset)
+            writeJson(response, 200, breakdown)
+        } catch (error) {
+            console.error('Unable to load the vessel flag breakdown', error)
+            writeJson(response, 500, { error: 'Unable to load the vessel flag breakdown' })
+        }
+        return
+    }
+
     writeJson(response, 404, { error: 'Not found' })
 })
 

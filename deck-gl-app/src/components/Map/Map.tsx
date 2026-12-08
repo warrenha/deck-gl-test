@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 
+import VesselFlagChart from '../VesselFlagChart/VesselFlagChart'
 import VesselTypeSunburst from '../VesselTypeSunburst/VesselTypeSunburst'
 import LayerInspector from './LayerInspector'
 import MapControls from './controls/MapControls'
@@ -70,6 +71,7 @@ const Map = () => {
                 </>
             )}
             <VesselTypeSunburst datasetId={dataset?.id ?? null} />
+            <VesselFlagChart datasetId={dataset?.id ?? null} />
         </>
     )
 }

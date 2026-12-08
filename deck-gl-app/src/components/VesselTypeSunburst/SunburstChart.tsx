@@ -1,7 +1,7 @@
 import { hierarchy, partition } from 'd3-hierarchy'
 import { interpolateRgb } from 'd3-interpolate'
 import { arc } from 'd3-shape'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { HierarchyRectangularNode } from 'd3-hierarchy'
 import type { VesselTypeBreakdown } from '../../types/VesselTypeBreakdown'
@@ -17,9 +17,17 @@ type ChartNode = {
     children?: ChartNode[]
 }
 
+type Position = {
+    x0: number
+    x1: number
+    y0: number
+    y1: number
+}
+
 const ChartSize = 540
 const InnerRadius = 68
 const RingWidth = 96
+const AnimationDurationMilliseconds = 750
 const DefaultColor = '#808080'
 const CountFormatter = new Intl.NumberFormat('en')
 
@@ -28,9 +36,13 @@ const Arc = arc<HierarchyRectangularNode<ChartNode>>()
     .endAngle((d) => d.x1)
     .padAngle((d) => Math.min((d.x1 - d.x0) / 2, 0.008))
     .padRadius(InnerRadius + RingWidth * 2)
-    .innerRadius((d) => InnerRadius + (d.y0 - 1) * RingWidth)
-    .outerRadius((d) => InnerRadius + (d.y1 - 1) * RingWidth - 1)
+    .innerRadius((d) => Math.max(0, InnerRadius + (d.y0 - 1) * RingWidth))
+    .outerRadius((d) => Math.max(0, InnerRadius + (d.y1 - 1) * RingWidth - 1))
     .cornerRadius(2)
+
+const easeInOutCubic = (value: number): number => value < 0.5
+    ? 4 * value * value * value
+    : 1 - Math.pow(-2 * value + 2, 3) / 2
 
 const getGroup = (d: HierarchyRectangularNode<ChartNode>): HierarchyRectangularNode<ChartNode> | undefined =>
     d.depth === 1 ? d : d.ancestors().find((a) => a.depth === 1)
@@ -66,35 +78,115 @@ const getTooltip = (d: HierarchyRectangularNode<ChartNode>, total: number): stri
     return `${getPath(d)}\n${CountFormatter.format(value)} vessels (${percentage.toFixed(1)}%)`
 }
 
-const getChartData = (breakdown: VesselTypeBreakdown, focusedGroup: string | null): ChartNode => ({
+const getChartData = (breakdown: VesselTypeBreakdown): ChartNode => ({
     name: breakdown.hierarchy.name,
-    children: breakdown.hierarchy.children
-        .filter((g) => !focusedGroup || g.name === focusedGroup)
-        .map((g) => ({
-            name: g.name,
-            color: g.color,
-            children: g.children.map((t) => ({ name: t.name, value: t.value }))
-        }))
+    children: breakdown.hierarchy.children.map((g) => ({
+        name: g.name,
+        color: g.color,
+        children: g.children.map((t) => ({ name: t.name, value: t.value }))
+    }))
 })
+
+const copyPosition = (d: HierarchyRectangularNode<ChartNode>): Position => ({
+    x0: d.x0,
+    x1: d.x1,
+    y0: d.y0,
+    y1: d.y1
+})
+
+const getTargetPosition = (
+    d: HierarchyRectangularNode<ChartNode>,
+    focused: HierarchyRectangularNode<ChartNode>,
+    base: Map<HierarchyRectangularNode<ChartNode>, Position>
+): Position => {
+    const position = base.get(d)!
+    const focus = base.get(focused)!
+    const angle = focus.x1 - focus.x0
+    const normalizeAngle = (value: number): number => Math.max(0, Math.min(1, (value - focus.x0) / angle)) *
+        2 * Math.PI
+
+    return {
+        x0: normalizeAngle(position.x0),
+        x1: normalizeAngle(position.x1),
+        y0: Math.max(0, position.y0 - focused.depth),
+        y1: Math.max(0, position.y1 - focused.depth)
+    }
+}
+
+const shouldShowLabel = (d: HierarchyRectangularNode<ChartNode>): boolean => {
+    const minimumAngle = d.depth === 1 ? 0.13 : 0.3
+
+    return d.y0 >= 0.95 && d.y1 <= 3.05 && d.x1 - d.x0 > minimumAngle
+}
 
 const SunburstChart = (props: Props) => {
     const { breakdown } = props
     const [focusedGroup, setFocusedGroup] = useState<string | null>(null)
+    const [, setFrame] = useState(0)
+    const animationFrame = useRef<number | null>(null)
     const root = useMemo(() => {
-        const data = getChartData(breakdown, focusedGroup)
-        const tree = hierarchy(data)
+        const tree = hierarchy(getChartData(breakdown))
             .sum((d) => d.value ?? 0)
             .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
 
         return partition<ChartNode>().size([2 * Math.PI, tree.height + 1])(tree)
-    }, [breakdown, focusedGroup])
+    }, [breakdown])
     const nodes = root.descendants().filter((d) => d.depth > 0)
-    const total = root.value ?? 0
+    const basePositions = useMemo(() => {
+        const positions = new Map<HierarchyRectangularNode<ChartNode>, Position>()
+        root.each((d) => positions.set(d, copyPosition(d)))
+        return positions
+    }, [root])
+    const focusedNode = focusedGroup ? nodes.find((d) => d.depth === 1 && d.data.name === focusedGroup) : root
+    const total = focusedNode?.value ?? root.value ?? 0
     const centreLabel = focusedGroup ?? 'All vessels'
 
+    useEffect(() => () => {
+        if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current)
+    }, [])
+
+    const animateTo = (groupName: string | null): void => {
+        const focused = groupName ? nodes.find((d) => d.depth === 1 && d.data.name === groupName) : root
+
+        if (!focused) return
+        if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current)
+
+        const starts = new Map<HierarchyRectangularNode<ChartNode>, Position>()
+        const targets = new Map<HierarchyRectangularNode<ChartNode>, Position>()
+        root.each((d) => {
+            starts.set(d, copyPosition(d))
+            targets.set(d, getTargetPosition(d, focused, basePositions))
+        })
+        const startTime = performance.now()
+        setFocusedGroup(groupName)
+
+        const animate = (time: number): void => {
+            const progress = Math.min(1, (time - startTime) / AnimationDurationMilliseconds)
+            const eased = easeInOutCubic(progress)
+
+            root.each((d) => {
+                const start = starts.get(d)!
+                const target = targets.get(d)!
+                d.x0 = start.x0 + (target.x0 - start.x0) * eased
+                d.x1 = start.x1 + (target.x1 - start.x1) * eased
+                d.y0 = start.y0 + (target.y0 - start.y0) * eased
+                d.y1 = start.y1 + (target.y1 - start.y1) * eased
+            })
+            setFrame((f) => f + 1)
+
+            if (progress < 1) {
+                animationFrame.current = requestAnimationFrame(animate)
+            } else {
+                animationFrame.current = null
+            }
+        }
+
+        animationFrame.current = requestAnimationFrame(animate)
+    }
+
     const selectGroup = (d: HierarchyRectangularNode<ChartNode>): void => {
-        if (d.depth !== 1) return
-        setFocusedGroup((current) => current === d.data.name ? null : d.data.name)
+        if (d.depth !== 1 || focusedGroup) return
+        animateTo(d.data.name)
     }
 
     return (
@@ -107,8 +199,7 @@ const SunburstChart = (props: Props) => {
             <title>Vessels by AIS type group and vessel type</title>
             <g>
                 {nodes.map((d) => {
-                    const angle = d.x1 - d.x0
-                    const interactive = d.depth === 1
+                    const interactive = d.depth === 1 && !focusedGroup
 
                     return (
                         <g key={getPath(d)}>
@@ -127,28 +218,29 @@ const SunburstChart = (props: Props) => {
                             >
                                 <title>{getTooltip(d, total)}</title>
                             </path>
-                            {angle > (d.depth === 1 ? 0.13 : 0.3) && (
-                                <text
-                                    className="vessel-type-sunburst__label"
-                                    transform={getLabelTransform(d)}
-                                    textAnchor={getLabelAnchor(d)}
-                                >
-                                    {d.depth === 1 ? d.data.name.toLowerCase() : d.data.name}
-                                </text>
-                            )}
+                            <text
+                                className="vessel-type-sunburst__label"
+                                transform={getLabelTransform(d)}
+                                textAnchor={getLabelAnchor(d)}
+                                opacity={shouldShowLabel(d) ? 1 : 0}
+                            >
+                                {d.depth === 1 ? d.data.name.toLowerCase() : d.data.name}
+                            </text>
                         </g>
                     )
                 })}
                 <circle
                     className={focusedGroup ? 'vessel-type-sunburst__centre is-interactive' :
                         'vessel-type-sunburst__centre'}
-                    r={InnerRadius - 2}
+                    r={InnerRadius}
                     role={focusedGroup ? 'button' : undefined}
                     tabIndex={focusedGroup ? 0 : undefined}
                     aria-label={focusedGroup ? 'Show all vessel groups' : undefined}
-                    onClick={() => setFocusedGroup(null)}
+                    onClick={() => {
+                        if (focusedGroup) animateTo(null)
+                    }}
                     onKeyDown={(e) => {
-                        if (focusedGroup && (e.key === 'Enter' || e.key === ' ')) setFocusedGroup(null)
+                        if (focusedGroup && (e.key === 'Enter' || e.key === ' ')) animateTo(null)
                     }}
                 />
                 <text className="vessel-type-sunburst__centre-label" textAnchor="middle" y="-4">
