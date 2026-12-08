@@ -161,8 +161,8 @@ export type VoyageResult = {
 export class Database {
     private readonly pool: Pool
 
-    constructor(databaseUrl: string) {
-        this.pool = new Pool({ connectionString: databaseUrl, max: 4 })
+    constructor(databaseUrl: string | undefined) {
+        this.pool = new Pool(databaseUrl ? { connectionString: databaseUrl, max: 4 } : { max: 4 })
     }
 
     async getActiveBasemap(): Promise<Basemap | null> {

@@ -39,38 +39,43 @@ The API listens on port `3001` by default and exposes:
 
 - `GET /health`
 - `GET /api/basemap`
-- `GET /api/voyages`
+- `GET /api/datasets`
+- `GET /api/datasets/:id/voyages`
+- `GET /api/datasets/:id/vessel-type-breakdown`
+- `GET /api/datasets/:id/country-breakdown`
 
 The voyages response contains one trip per daily vessel voyage with at least two recorded positions. Each waypoint timestamp
 is based on when the importer received the report and is expressed as seconds from the response's `timeOrigin`. This makes the
 animation follow the capture session rather than older observation times returned by the initial snapshot, while avoiding
 large Unix timestamps in deck.gl's `TripsLayer`.
 
-The frontend continuously replays the voyages as animated deck.gl tracks whose tails fade with time. It uses
-`http://localhost:3001` by default; copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and change `VITE_API_URL` when the API
+The frontend continuously replays the voyages as animated deck.gl tracks whose tails fade with time. Development requests
+use Vite's `/api` proxy by default. Copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and set `VITE_API_URL` when the API
 runs on another host.
 
 The active basemap, initial bounds, padding, MapLibre paint/layout overrides, and hidden layer IDs are stored in
 `app.basemap`. Apply migration `007_create_basemap.sql`, followed by `010_add_basemap_hide_layers.sql`, before starting this
 version of the API. Migration 010 moves simple `visibility: none` overrides into `style_hide_layers` automatically.
 
-The active AIS capture is stored in `ais.ais_dataset`. Its date and bounds determine which position reports the API returns
-and where the frontend initially fits the map. Apply migrations `008_create_ais_dataset.sql` and
-`009_move_ais_dataset.sql` after migration 007.
+Available AIS captures are stored in `ais.ais_dataset`. Their dates and bounds determine which position reports the API
+returns and where the frontend initially fits the map. Multiple rows can be active and displayed in the dataset selector;
+one active row can be marked as the default.
 
-The AIS WebSocket tool upserts dataset rows after each cleanly completed run using `OPEN_WATERS_LOCATION_NAME` and
-`OPEN_WATERS_BBOX` from its `.env`, then marks the newest captured voyage date active.
+The AIS WebSocket tool upserts active dataset rows after each cleanly completed run using `OPEN_WATERS_LOCATION_NAME` and
+`OPEN_WATERS_BBOX` from its `.env` without disabling existing datasets.
 
 AIS ship type codes and application groups are stored in `ais.vessel_type`, populated from ITU-R M.1371-6 by migration
 `011_create_vessel_type.sql`.
 
-To switch the dataset shown by the app:
+To change the default dataset shown when the app opens:
 
 ```sql
 BEGIN;
-UPDATE ais.ais_dataset SET is_active = false WHERE is_active;
-UPDATE ais.ais_dataset SET is_active = true
-WHERE location_name = 'Another location' AND voyage_date = DATE '2026-12-01';
+UPDATE ais.ais_dataset SET is_default = false WHERE is_default;
+UPDATE ais.ais_dataset SET is_default = true
+WHERE location_name = 'Another location'
+  AND voyage_date = DATE '2026-12-01'
+  AND is_active;
 COMMIT;
 ```
 

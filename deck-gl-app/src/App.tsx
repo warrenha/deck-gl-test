@@ -23,8 +23,8 @@ const App = (): ReactElement => {
                 <div className="page-header__copy">
                     <h1>MapLibre + deck.gl example</h1>
                     <p>
-                        Animated AIS vessel voyages rendered with deck.gl’s TripsLayer, over a MapLibre map with an Open
-                        Waters basemap.
+                        Animated AIS vessel voyages rendered with deck.gl’s TripsLayer, shown above MapLibre with an
+                        Open Waters basemap.
                     </p>
                 </div>
                 <DatasetSelect datasets={datasets} datasetId={datasetId} onDatasetChange={setDatasetId} />

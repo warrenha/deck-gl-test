@@ -1,6 +1,6 @@
 import type { Dataset } from '../types/Dataset'
 
-const ApiUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:3001').replace(/\/$/, '')
+const ApiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 export const fetchDatasets = async (signal: AbortSignal): Promise<Dataset[]> => {
     const response = await fetch(`${ApiUrl}/api/datasets`, { signal })

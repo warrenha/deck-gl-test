@@ -1,6 +1,7 @@
-# PostgreSQL and PostGIS
+# Docker Compose stack
 
-The image is built from the official ARM64-compatible PostgreSQL image and installs PostGIS from the PostgreSQL Apt Repository. The PostGIS extension is enabled automatically when a new database volume is initialized.
+The stack runs PostgreSQL with PostGIS, the TypeScript API, and the built React application as separate ARM64-compatible
+containers. Nginx serves the application and proxies `/api` requests to the API container.
 
 Create the local environment file and replace the example password:
 
@@ -9,11 +10,19 @@ cd docker
 cp .env.example .env
 ```
 
-Start PostgreSQL:
+Build and start the complete stack:
 
 ```sh
-docker compose up -d
+docker compose up -d --build
 ```
+
+The default LAN endpoints are:
+
+- Application: `http://kudamono.local:5173/`
+- API: `http://kudamono.local:3001/`
+
+Override `APP_PORT` or `API_PORT` in `docker/.env` if either host port is already in use. PostgreSQL remains bound to
+`127.0.0.1` on Kudamono, while the API accesses it over the private Compose network.
 
 Apply the application database migration:
 
@@ -50,7 +59,7 @@ Check its status and logs:
 
 ```sh
 docker compose ps
-docker compose logs -f postgres
+docker compose logs -f postgres api app
 ```
 
 Stop the container without deleting its data:
@@ -59,7 +68,8 @@ Stop the container without deleting its data:
 docker compose down
 ```
 
-The database is available only on the host at `127.0.0.1:5432`. Its data is stored in the Docker named volume `deck-gl-test_postgres-data` and is not part of the Git repository.
+The database is available only on the host at `127.0.0.1:5432`. Its data is stored in the Docker named volume
+`deck-gl-test_postgres-data` and is not part of the Git repository.
 
 Verify PostGIS:
 

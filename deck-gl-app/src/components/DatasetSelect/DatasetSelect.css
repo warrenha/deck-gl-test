@@ -13,12 +13,18 @@
 }
 
 .dataset-select select {
-    background: #fff;
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23555' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-position: right 10px center;
+    background-repeat: no-repeat;
+    background-size: 12px 8px;
     border: 1px solid #bbb;
     border-radius: 4px;
     color: #222;
     font: inherit;
-    padding: 6px 8px;
+    padding: 6px 32px 6px 8px;
     width: 100%;
 }
 

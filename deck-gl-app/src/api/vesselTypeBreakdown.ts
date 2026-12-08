@@ -1,6 +1,6 @@
 import type { VesselTypeBreakdown } from '../types/VesselTypeBreakdown'
 
-const ApiUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:3001').replace(/\/$/, '')
+const ApiUrl = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 export const fetchVesselTypeBreakdown = async (
     datasetId: string,

@@ -1,0 +1,7 @@
+.git
+.DS_Store
+.pnpm-store
+**/.env
+**/dist
+**/node_modules
+examples
