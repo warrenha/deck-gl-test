@@ -23,13 +23,33 @@
 }
 
 .vessel-flag-chart__scroll {
-    overflow-x: auto;
+    overflow: hidden;
 }
 
 .vessel-flag-chart__chart {
     display: block;
-    min-width: 720px;
     width: 100%;
+}
+
+.vessel-flag-chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    list-style: none;
+    margin: 0 0 8px 180px;
+    padding: 0;
+}
+
+.vessel-flag-chart__legend li {
+    align-items: center;
+    color: #555;
+    display: flex;
+    font-size: 11px;
+    gap: 5px;
+}
+
+.vessel-flag-chart__legend li svg {
+    flex: 0 0 auto;
 }
 
 .vessel-flag-chart__axis-line {

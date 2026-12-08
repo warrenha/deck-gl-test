@@ -51,6 +51,8 @@ type VesselFlagBreakdownRow = {
     total_vessels: number
     countries: Array<{
         countryCode: string
+        countryName: string
+        continent: string
         vesselCount: number
     }>
 }
@@ -106,6 +108,8 @@ export type VesselFlagBreakdown = {
     totalVessels: number
     countries: Array<{
         countryCode: string
+        countryName: string
+        continent: string
         vesselCount: number
     }>
 }
@@ -384,10 +388,14 @@ export class Database {
                     voyage.id AS voyage_id,
                     voyage.mmsi,
                     upper(btrim(vessel.flag)) AS country_code,
+                    COALESCE(country.country_name, upper(btrim(vessel.flag))) AS country_name,
+                    COALESCE(country.continent, 'Unknown') AS continent,
                     count(*) OVER (PARTITION BY voyage.id) AS position_count
                 FROM ais.vessel_voyage AS voyage
                 JOIN ais.vessel AS vessel
                   ON vessel.mmsi = voyage.mmsi
+                LEFT JOIN ais.country AS country
+                  ON country.country_code = upper(btrim(vessel.flag))
                 JOIN ais.position_report AS report
                   ON report.voyage_id = voyage.id
                 WHERE voyage.voyage_date = $1::date
@@ -397,18 +405,18 @@ export class Database {
                   )
             ),
             visible_vessels AS (
-                SELECT DISTINCT mmsi, country_code
+                SELECT DISTINCT mmsi, country_code, country_name, continent
                 FROM voyage_reports
                 WHERE position_count >= 2
                   AND country_code ~ '^[A-Z]{2}$'
             ),
             country_counts AS (
-                SELECT country_code, count(*)::integer AS vessel_count
+                SELECT country_code, country_name, continent, count(*)::integer AS vessel_count
                 FROM visible_vessels
-                GROUP BY country_code
+                GROUP BY country_code, country_name, continent
             ),
             top_countries AS (
-                SELECT country_code, vessel_count
+                SELECT country_code, country_name, continent, vessel_count
                 FROM country_counts
                 ORDER BY vessel_count DESC, country_code
                 LIMIT 20
@@ -419,6 +427,8 @@ export class Database {
                     SELECT jsonb_agg(
                         jsonb_build_object(
                             'countryCode', country_code,
+                            'countryName', country_name,
+                            'continent', continent,
                             'vesselCount', vessel_count
                         )
                         ORDER BY vessel_count DESC, country_code
