@@ -128,6 +128,13 @@ const HorizontalBarChart = (props: Props) => {
                     return (
                         <g key={country.countryCode}>
                             <title>{tooltip}</title>
+                            <rect
+                                className="vessel-flag-chart__flag-frame"
+                                x={FlagX}
+                                y={y + 2}
+                                width={FlagWidth}
+                                height={FlagHeight}
+                            />
                             <image
                                 href={`https://flagcdn.com/w40/${country.countryCode.toLowerCase()}.png`}
                                 x={FlagX}
@@ -169,8 +176,8 @@ const HorizontalBarChart = (props: Props) => {
             <ul className="vessel-flag-chart__legend" aria-label="Continent colours">
                 {continents.map((continent) => (
                     <li key={continent}>
-                        <svg aria-hidden="true" width="9" height="9">
-                            <rect width="9" height="9" rx="2" fill={ContinentColors[continent]} />
+                        <svg aria-hidden="true" width="11" height="11">
+                            <rect width="11" height="11" rx="2" fill={ContinentColors[continent]} />
                         </svg>
                         {continent}
                     </li>

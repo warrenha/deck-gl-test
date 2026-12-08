@@ -1,4 +1,4 @@
-.coordinate-control {
+.maplibregl-ctrl.maplibregl-ctrl-group.coordinate-control {
     min-width: 190px;
     padding: 5px 8px;
     color: #333;
@@ -6,4 +6,7 @@
     font-variant-numeric: tabular-nums;
     pointer-events: none;
     white-space: nowrap;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 1px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }

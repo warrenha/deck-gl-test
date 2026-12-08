@@ -1,10 +1,10 @@
 .map-legend-overlay {
-    background: rgba(255, 255, 255, 0.76);
+    background: rgba(255, 255, 255, 0.8);
     bottom: 40px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     box-sizing: border-box;
     color: #222;
-    font: 13px/1.35 system-ui, sans-serif;
+    font: 12px/1.3 system-ui, sans-serif;
     max-width: calc(100% - 32px);
     padding: 10px 12px;
     position: absolute;

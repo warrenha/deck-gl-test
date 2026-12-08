@@ -10,6 +10,11 @@ body {
     overflow-y: auto;
 }
 
+.loading-message {
+    color: #667396;
+    font-style: italic;
+}
+
 .page-header {
     box-sizing: border-box;
     color: #222;

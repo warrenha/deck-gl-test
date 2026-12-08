@@ -47,7 +47,7 @@ const MapInfoOverlay = (props: Props) => {
     return (
         <section className="map-info-overlay" aria-label="AIS dataset information">
             <h1>{dataset?.locationName ?? 'AIS vessel trips'}</h1>
-            {loading && <p>Loading voyage data…</p>}
+            {loading && <p className="loading-message">Loading voyage data…</p>}
             {error && <p className="map-info-overlay__error">{error}</p>}
             {!loading && !error && period && <p>{period}</p>}
             {!loading && !error && !period && <p>No voyage reports are available for this dataset.</p>}

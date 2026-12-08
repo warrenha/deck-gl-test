@@ -56,7 +56,7 @@ const Map = () => {
 
     return (
         <>
-            {basemapLoading && <p className="map-message">Loading basemap…</p>}
+            {basemapLoading && <p className="loading-message map-message">Loading basemap…</p>}
             {basemapError && <p className="map-message map-message-error">{basemapError}</p>}
             <div className="map-container">
                 <div className="map" ref={container} />
@@ -70,8 +70,8 @@ const Map = () => {
                     <MapControls map={map} playing={playing} onPlayingChange={setPlaying} />
                 </>
             )}
-            <VesselTypeSunburst datasetId={dataset?.id ?? null} />
             <VesselFlagChart datasetId={dataset?.id ?? null} />
+            <VesselTypeSunburst datasetId={dataset?.id ?? null} />
         </>
     )
 }

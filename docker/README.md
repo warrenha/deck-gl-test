@@ -32,6 +32,7 @@ Apply the application database migration:
 ./apply-migration.sh ../deck-gl-api/migrations/012_create_vessel_color.sql
 ./apply-migration.sh ../deck-gl-api/migrations/013_add_dataset_view_bounds.sql
 ./apply-migration.sh ../deck-gl-api/migrations/014_create_country.sql
+./apply-migration.sh ../deck-gl-api/migrations/015_merge_towing_and_pilot.sql
 ```
 
 The script uses `.env` through Docker Compose and applies `deck-gl-api/migrations/001_create_ais_schema.sql`. To apply a different SQL file, pass its path as the first argument.
