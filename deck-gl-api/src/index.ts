@@ -3,15 +3,24 @@ import { createServer } from 'node:http'
 import { loadConfig } from './config.js'
 import { Database } from './database.js'
 
-import type { ServerResponse } from 'node:http'
+import type { OutgoingHttpHeaders, ServerResponse } from 'node:http'
 
 const config = loadConfig()
 const database = new Database(config.databaseUrl)
+const DatasetCacheHeaders = {
+    'cache-control': 'public, max-age=300, s-maxage=86400, stale-while-revalidate=60'
+}
 
-const writeJson = (response: ServerResponse, status: number, body: unknown): void => {
+const writeJson = (
+    response: ServerResponse,
+    status: number,
+    body: unknown,
+    headers: OutgoingHttpHeaders = {}
+): void => {
     response.writeHead(status, {
         'access-control-allow-origin': '*',
-        'content-type': 'application/json'
+        'content-type': 'application/json',
+        ...headers
     })
     response.end(JSON.stringify(body))
 }
@@ -74,7 +83,7 @@ const server = createServer(async (request, response) => {
                 datasetLegend: metadata.legend,
                 timeOrigin: result.timeOrigin,
                 voyages: result.voyages
-            })
+            }, DatasetCacheHeaders)
         } catch (error) {
             console.error('Unable to load voyages', error)
             writeJson(response, 500, { error: 'Unable to load voyages' })
@@ -94,7 +103,7 @@ const server = createServer(async (request, response) => {
             }
 
             const breakdown = await database.getVesselTypeBreakdown(dataset)
-            writeJson(response, 200, breakdown)
+            writeJson(response, 200, breakdown, DatasetCacheHeaders)
         } catch (error) {
             console.error('Unable to load the vessel type breakdown', error)
             writeJson(response, 500, { error: 'Unable to load the vessel type breakdown' })
@@ -114,7 +123,7 @@ const server = createServer(async (request, response) => {
             }
 
             const breakdown = await database.getVesselFlagBreakdown(dataset)
-            writeJson(response, 200, breakdown)
+            writeJson(response, 200, breakdown, DatasetCacheHeaders)
         } catch (error) {
             console.error('Unable to load the vessel flag breakdown', error)
             writeJson(response, 500, { error: 'Unable to load the vessel flag breakdown' })

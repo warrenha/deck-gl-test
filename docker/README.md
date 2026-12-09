@@ -96,6 +96,22 @@ To make `https://karasu.co.uk/vessel-tracks` the public entry point, create a Cl
 path and sends it to `https://vessels.karasu.co.uk/`. Use a temporary `302` while testing, then change it to `301` when the
 address is settled.
 
+### Dataset response caching
+
+Successful dataset-specific API responses include cache headers with a five-minute browser TTL and a 24-hour shared-cache
+TTL. To let Cloudflare cache these JSON responses, open the `karasu.co.uk` zone and create a **Cache Rule** with:
+
+- Rule name: `Cache AIS dataset responses`
+- Hostname equals `vessels.karasu.co.uk`
+- URI Path starts with `/api/datasets/`
+- Cache eligibility: **Eligible for cache**
+
+Leave the Edge TTL and Browser TTL settings at their defaults so that the response's `Cache-Control` header controls them.
+The first request should report `CF-Cache-Status: MISS`; subsequent requests should report `CF-Cache-Status: HIT`.
+
+If data is changed without changing its dataset ID, purge the affected URL in Cloudflare or wait for the cached response to
+expire.
+
 Stop the container without deleting its data:
 
 ```sh
