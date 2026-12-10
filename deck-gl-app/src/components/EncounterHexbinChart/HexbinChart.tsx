@@ -1,11 +1,12 @@
 import { hexbin } from 'd3-hexbin'
 import { scaleLinear, scaleSqrt } from 'd3-scale'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import type { EncounterAnalysis, EncounterPoint } from '../../types/EncounterAnalysis'
 
 type Props = {
     analysis: EncounterAnalysis
+    encounters: EncounterPoint[]
 }
 
 const DefaultWidth = 900
@@ -18,6 +19,11 @@ const BottomMargin = 62
 const HexagonRadius = 18
 const CountFormatter = new Intl.NumberFormat('en')
 
+const getBinStrength = (count: number, maximum: number): number => {
+    if (maximum <= 1) return 0
+    return Math.log(count) / Math.log(maximum)
+}
+
 const getParameter = (analysis: EncounterAnalysis, name: string, fallback: number): number => {
     const value = analysis.run?.parameters[name]
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback
@@ -27,18 +33,19 @@ const getAverage = (points: EncounterPoint[], accessor: (p: EncounterPoint) => n
     points.reduce((sum, point) => sum + accessor(point), 0) / points.length
 
 const HexbinChart = (props: Props) => {
-    const { analysis } = props
+    const { analysis, encounters } = props
     const container = useRef<HTMLDivElement>(null)
+    const clipId = `encounter-hexbin-${useId().replaceAll(':', '')}`
     const [width, setWidth] = useState(DefaultWidth)
     const xMaximum = getParameter(
         analysis,
         'encounterDistanceNauticalMiles',
-        Math.max(...analysis.encounters.map((e) => e.dcpaNauticalMiles), 1)
+        Math.max(...encounters.map((e) => e.dcpaNauticalMiles), 1)
     )
     const yMaximum = getParameter(
         analysis,
         'predictionHorizonMinutes',
-        Math.max(...analysis.encounters.map((e) => e.tcpaMinutes), 30)
+        Math.max(...encounters.map((e) => e.tcpaMinutes), 30)
     )
     const chartWidth = Math.max(width, MinimumWidth)
     const x = scaleLinear().domain([0, xMaximum]).nice(5).range([LeftMargin, chartWidth - RightMargin])
@@ -48,10 +55,11 @@ const HexbinChart = (props: Props) => {
         .y((e) => y(e.tcpaMinutes))
         .radius(HexagonRadius)
         .extent([[LeftMargin, TopMargin], [chartWidth - RightMargin, Height - BottomMargin]])
-    const bins = generator(analysis.encounters)
+    const bins = generator(encounters)
+    const maximumBinCount = Math.max(...bins.map((b) => b.length), 1)
     const radius = scaleSqrt()
-        .domain([0, Math.max(...bins.map((b) => b.length), 1)])
-        .range([0, HexagonRadius * Math.SQRT2])
+        .domain(maximumBinCount > 1 ? [1, maximumBinCount] : [0, 1])
+        .range(maximumBinCount > 1 ? [3, HexagonRadius] : [0, 6])
 
     useEffect(() => {
         const element = container.current
@@ -77,6 +85,16 @@ const HexbinChart = (props: Props) => {
                 aria-label="Hexbin chart of potential vessel encounters by DCPA and TCPA"
             >
                 <title>Potential vessel encounters by distance and time at closest approach</title>
+                <defs>
+                    <clipPath id={clipId}>
+                        <rect
+                            x={LeftMargin}
+                            y={TopMargin}
+                            width={chartWidth - LeftMargin - RightMargin}
+                            height={Height - TopMargin - BottomMargin}
+                        />
+                    </clipPath>
+                </defs>
                 {x.ticks(5).map((tick) => (
                     <g key={`x-${tick}`}>
                         <line
@@ -130,23 +148,27 @@ const HexbinChart = (props: Props) => {
                     y1={TopMargin}
                     y2={Height - BottomMargin}
                 />
-                {bins.map((bin) => {
-                    const averageDcpa = getAverage(bin, (e) => e.dcpaNauticalMiles)
-                    const averageTcpa = getAverage(bin, (e) => e.tcpaMinutes)
-                    const label = `${CountFormatter.format(bin.length)} encounter${bin.length === 1 ? '' : 's'}\n` +
-                        `Average DCPA: ${averageDcpa.toFixed(2)} nm\n` +
-                        `Average TCPA: ${averageTcpa.toFixed(1)} minutes`
+                <g clipPath={`url(#${clipId})`}>
+                    {bins.map((bin) => {
+                        const averageDcpa = getAverage(bin, (e) => e.dcpaNauticalMiles)
+                        const averageTcpa = getAverage(bin, (e) => e.tcpaMinutes)
+                        const strength = getBinStrength(bin.length, maximumBinCount)
+                        const label = `${CountFormatter.format(bin.length)} encounter${bin.length === 1 ? '' : 's'}\n` +
+                            `Average DCPA: ${averageDcpa.toFixed(2)} nm\n` +
+                            `Average TCPA: ${averageTcpa.toFixed(1)} minutes`
 
-                    return (
-                        <path
-                            className="encounter-hexbin__hexagon"
-                            key={`${bin.x}:${bin.y}`}
-                            d={`M${bin.x},${bin.y}${generator.hexagon(radius(bin.length))}`}
-                        >
-                            <title>{label}</title>
-                        </path>
-                    )
-                })}
+                        return (
+                            <path
+                                className="encounter-hexbin__hexagon"
+                                key={`${bin.x}:${bin.y}`}
+                                d={`M${bin.x},${bin.y}${generator.hexagon(radius(bin.length))}`}
+                                fillOpacity={0.2 + strength * 0.65}
+                            >
+                                <title>{label}</title>
+                            </path>
+                        )
+                    })}
+                </g>
                 <text
                     className="encounter-hexbin__axis-label"
                     x={(LeftMargin + chartWidth - RightMargin) / 2}

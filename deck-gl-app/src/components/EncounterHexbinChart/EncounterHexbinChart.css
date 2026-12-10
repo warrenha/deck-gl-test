@@ -23,6 +23,12 @@
     color: #a00;
 }
 
+.encounter-hexbin__excluded {
+    color: #555;
+    font-size: 13px;
+    margin: 0 0 12px;
+}
+
 .encounter-hexbin__scroll {
     overflow-x: auto;
 }
@@ -54,7 +60,6 @@
 
 .encounter-hexbin__hexagon {
     fill: #657fc2;
-    fill-opacity: 0.72;
     stroke: #fff;
     stroke-width: 1px;
 }
