@@ -5,6 +5,7 @@ WORKDIR /workspace
 RUN npm install --global pnpm@10.31.0
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY ais-encounter-tool/package.json ais-encounter-tool/package.json
 COPY ais-websocket-db-tool/package.json ais-websocket-db-tool/package.json
 COPY deck-gl-api/package.json deck-gl-api/package.json
 COPY deck-gl-app/package.json deck-gl-app/package.json

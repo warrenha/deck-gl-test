@@ -2,3 +2,4 @@ packages:
   - deck-gl-app
   - deck-gl-api
   - ais-websocket-db-tool
+  - ais-encounter-tool
