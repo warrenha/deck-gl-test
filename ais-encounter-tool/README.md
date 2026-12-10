@@ -34,3 +34,11 @@ pnpm dev:encounters -- --help
 Each execution creates an `analysis.encounter_analysis_run` row containing its algorithm version and parameters. Successful
 runs save one `analysis.vessel_encounter` row per encounter episode. Previous runs are retained so that results remain
 traceable when parameters or the algorithm change.
+
+The API returns the latest completed run and its encounter points from:
+
+```text
+GET /api/datasets/:datasetId/encounters
+```
+
+The frontend uses this response for the CPA/TCPA hexbin chart after the main voyage response has loaded.

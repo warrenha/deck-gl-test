@@ -59,6 +59,26 @@ type VesselFlagBreakdownRow = {
     }>
 }
 
+type EncounterAnalysisRunRow = {
+    id: string
+    algorithm_version: string
+    parameters: Record<string, unknown>
+    completed_at: Date
+}
+
+type EncounterRow = {
+    id: string
+    voyage_a_id: string
+    voyage_b_id: string
+    closest_at: Date
+    longitude: number
+    latitude: number
+    minimum_distance_nautical_miles: number
+    dcpa_nautical_miles: number
+    tcpa_minutes: number
+    relative_speed_knots: number
+}
+
 export type Basemap = {
     id: string
     name: string
@@ -115,6 +135,27 @@ export type VesselFlagBreakdown = {
         countryName: string
         continent: string
         vesselCount: number
+    }>
+}
+
+export type EncounterAnalysis = {
+    datasetId: string
+    run: {
+        id: string
+        algorithmVersion: string
+        parameters: Record<string, unknown>
+        completedAt: string
+    } | null
+    encounters: Array<{
+        id: string
+        voyageAId: string
+        voyageBId: string
+        closestAt: string
+        coordinates: [longitude: number, latitude: number]
+        minimumDistanceNauticalMiles: number
+        dcpaNauticalMiles: number
+        tcpaMinutes: number
+        relativeSpeedKnots: number
     }>
 }
 
@@ -461,6 +502,62 @@ export class Database {
             datasetId: dataset.id,
             totalVessels: row.total_vessels,
             countries: row.countries
+        }
+    }
+
+    async getEncounterAnalysis(dataset: Dataset): Promise<EncounterAnalysis> {
+        const runResult = await this.pool.query<EncounterAnalysisRunRow>(`
+            SELECT
+                id::text,
+                algorithm_version,
+                parameters,
+                completed_at
+            FROM analysis.encounter_analysis_run
+            WHERE dataset_id = $1::bigint
+              AND status = 'completed'
+            ORDER BY completed_at DESC, id DESC
+            LIMIT 1
+        `, [dataset.id])
+        const run = runResult.rows[0]
+
+        if (!run) return { datasetId: dataset.id, run: null, encounters: [] }
+
+        const encounterResult = await this.pool.query<EncounterRow>(`
+            SELECT
+                id::text,
+                voyage_a_id::text,
+                voyage_b_id::text,
+                closest_at,
+                ST_X(closest_position)::double precision AS longitude,
+                ST_Y(closest_position)::double precision AS latitude,
+                minimum_distance_metres / 1852.0 AS minimum_distance_nautical_miles,
+                dcpa_metres / 1852.0 AS dcpa_nautical_miles,
+                tcpa_seconds / 60.0 AS tcpa_minutes,
+                relative_speed_knots
+            FROM analysis.vessel_encounter
+            WHERE analysis_run_id = $1::bigint
+            ORDER BY closest_at, id
+        `, [run.id])
+
+        return {
+            datasetId: dataset.id,
+            run: {
+                id: run.id,
+                algorithmVersion: run.algorithm_version,
+                parameters: run.parameters,
+                completedAt: run.completed_at.toISOString()
+            },
+            encounters: encounterResult.rows.map((row) => ({
+                id: row.id,
+                voyageAId: row.voyage_a_id,
+                voyageBId: row.voyage_b_id,
+                closestAt: row.closest_at.toISOString(),
+                coordinates: [row.longitude, row.latitude],
+                minimumDistanceNauticalMiles: row.minimum_distance_nautical_miles,
+                dcpaNauticalMiles: row.dcpa_nautical_miles,
+                tcpaMinutes: row.tcpa_minutes,
+                relativeSpeedKnots: row.relative_speed_knots
+            }))
         }
     }
 
