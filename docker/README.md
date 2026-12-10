@@ -59,6 +59,12 @@ Check the tables created in the `ais` schema:
 ./check-schema.sh
 ```
 
+Run a SQL query using the PostgreSQL connection values from `.env`:
+
+```sh
+./run_query.sh 'SELECT count(*) FROM analysis.vessel_encounter;'
+```
+
 Check its status and logs:
 
 ```sh
