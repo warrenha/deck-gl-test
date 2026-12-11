@@ -80,15 +80,10 @@ The migration Job records applied filenames in `public.schema_migration`. Run th
 ## 4. Start the API and app
 
 ```bash
-kubectl apply -f kubernetes/api/service.yaml
-kubectl apply -f kubernetes/api/deployment.yaml
-kubectl apply -f kubernetes/app/service.yaml
-kubectl apply -f kubernetes/app/deployment.yaml
-
-kubectl rollout status deployment/api --namespace vessels --timeout=180s
-kubectl rollout status deployment/app --namespace vessels --timeout=180s
-kubectl get all --namespace vessels
+./kubernetes/kubectl-deploy-api-app.sh
 ```
+
+The helper verifies that PostgreSQL is ready and the migrations completed, applies the API and app Services and Deployments, waits for both rollouts, and displays their status.
 
 Open the Kubernetes deployment on the local network:
 
