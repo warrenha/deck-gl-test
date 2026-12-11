@@ -10,6 +10,37 @@ secret="postgres-credentials"
 config_map="deck-gl-migrations"
 migration_job="migrate"
 
+wait_for_job() {
+    local completed
+    local deadline
+    local failed
+
+    deadline=$(($(date +%s) + 300))
+
+    while (( $(date +%s) < deadline )); do
+        completed="$(kubectl get job "$migration_job" \
+            --namespace "$namespace" \
+            --output jsonpath='{.status.conditions[?(@.type=="Complete")].status}')"
+        failed="$(kubectl get job "$migration_job" \
+            --namespace "$namespace" \
+            --output jsonpath='{.status.conditions[?(@.type=="Failed")].status}')"
+
+        if [[ "$completed" == "True" ]]; then
+            return 0
+        fi
+
+        if [[ "$failed" == "True" ]]; then
+            echo "The migration Job failed." >&2
+            return 1
+        fi
+
+        sleep 2
+    done
+
+    echo "Timed out waiting for the migration Job." >&2
+    return 1
+}
+
 if ! kubectl get namespace "$namespace" >/dev/null 2>&1; then
     echo "The $namespace namespace does not exist. Create it first with:" >&2
     echo "  kubectl apply -f $script_directory/namespace.yaml" >&2
@@ -50,10 +81,7 @@ kubectl delete job "$migration_job" \
     --ignore-not-found
 kubectl apply -f "$script_directory/jobs/migrate.yaml"
 
-if ! kubectl wait job/"$migration_job" \
-    --namespace "$namespace" \
-    --for=condition=complete \
-    --timeout=300s; then
+if ! wait_for_job; then
     kubectl describe job "$migration_job" --namespace "$namespace" || true
     kubectl logs job/"$migration_job" --namespace "$namespace" || true
     exit 1
