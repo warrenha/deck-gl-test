@@ -53,57 +53,31 @@ The script checks that the namespace and required values exist, rejects the exam
 
 Kubernetes Secrets are only base64-encoded by default, not encrypted. Treat cluster and host access as privileged.
 
-## 3. Create the migration ConfigMap
+## 3. Set up and migrate PostgreSQL
 
-The SQL migrations remain in their existing source directory. Package them into a ConfigMap:
-
-```bash
-kubectl create configmap deck-gl-migrations \
-    --namespace vessels \
-    --from-file=deck-gl-api/migrations \
-    --dry-run=client \
-    --output yaml | kubectl apply -f -
-```
-
-## 4. Start PostgreSQL
+Run the database setup helper:
 
 ```bash
-kubectl apply -f kubernetes/postgres/pvc.yaml
-kubectl apply -f kubernetes/postgres/service.yaml
-kubectl apply -f kubernetes/postgres/statefulset.yaml
-
-kubectl rollout status statefulset/postgres --namespace vessels --timeout=180s
-kubectl get pod,pvc,pv --namespace vessels
+./kubernetes/kubectl-setup-db.sh
 ```
+
+The script:
+
+- packages the SQL files in `deck-gl-api/migrations` into the `deck-gl-migrations` ConfigMap;
+- creates the PostgreSQL Service, PVC and StatefulSet;
+- waits for PostgreSQL to become ready;
+- recreates the migration Job and waits for it to complete;
+- prints the migration log and current Pod/PVC state.
 
 The PVC is separate from the Docker named volume. Deleting the PostgreSQL Pod or StatefulSet does not delete the PVC. Deleting the PVC can permanently delete the Kubernetes database because the `local-path` StorageClass has a `Delete` reclaim policy.
 
-## 5. Apply the database migrations
+The migration Job records applied filenames in `public.schema_migration`. Run the same helper again after adding migration files; previously applied files will be skipped:
 
 ```bash
-kubectl apply -f kubernetes/jobs/migrate.yaml
-kubectl wait job/migrate \
-    --namespace vessels \
-    --for=condition=complete \
-    --timeout=300s
-kubectl logs job/migrate --namespace vessels
+./kubernetes/kubectl-setup-db.sh
 ```
 
-The Job records applied filenames in `public.schema_migration`. When new migration files are added, update the ConfigMap and recreate the Job:
-
-```bash
-kubectl create configmap deck-gl-migrations \
-    --namespace vessels \
-    --from-file=deck-gl-api/migrations \
-    --dry-run=client \
-    --output yaml | kubectl apply -f -
-
-kubectl delete job migrate --namespace vessels --ignore-not-found
-kubectl apply -f kubernetes/jobs/migrate.yaml
-kubectl wait job/migrate --namespace vessels --for=condition=complete --timeout=300s
-```
-
-## 6. Start the API and app
+## 4. Start the API and app
 
 ```bash
 kubectl apply -f kubernetes/api/service.yaml
@@ -128,7 +102,7 @@ The Compose deployment remains available separately at:
 http://kudamono.local:5173/
 ```
 
-## 7. Populate the separate database
+## 5. Populate the separate database
 
 The Kubernetes PostgreSQL Service is not exposed outside the cluster. Temporarily forward it to a different local port on Kudamono:
 
