@@ -46,12 +46,10 @@ cp kubernetes/postgres.env.example kubernetes/postgres.env
 Edit `kubernetes/postgres.env` and replace the example password. The file is ignored by Git. Create or update the Kubernetes Secret:
 
 ```bash
-kubectl create secret generic postgres-credentials \
-    --namespace vessels \
-    --from-env-file=kubernetes/postgres.env \
-    --dry-run=client \
-    --output yaml | kubectl apply -f -
+./kubernetes/kubectl-create-secret.sh
 ```
+
+The script checks that the namespace and required values exist, rejects the example password, restricts the local file permissions, and creates or updates the Secret without printing its contents. A different env-file path can optionally be passed as its first argument.
 
 Kubernetes Secrets are only base64-encoded by default, not encrypted. Treat cluster and host access as privileged.
 
