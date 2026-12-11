@@ -8,3 +8,4 @@ deck-gl-api/.env
 deck-gl-app/.env
 ais-websocket-db-tool/.env
 ais-encounter-tool/.env
+kubernetes/postgres.env

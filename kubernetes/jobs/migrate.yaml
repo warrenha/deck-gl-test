@@ -1,0 +1,77 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  namespace: vessels
+  labels:
+    app.kubernetes.io/name: migrate
+    app.kubernetes.io/part-of: deck-gl-test
+spec:
+  backoffLimit: 4
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: migrate
+        app.kubernetes.io/part-of: deck-gl-test
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: postgres:18-bookworm
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_DB
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD
+          command:
+            - sh
+            - -ceu
+            - |
+              until pg_isready; do
+                echo "Waiting for PostgreSQL..."
+                sleep 2
+              done
+
+              psql -v ON_ERROR_STOP=1 <<'SQL'
+              CREATE TABLE IF NOT EXISTS public.schema_migration (
+                  filename text PRIMARY KEY,
+                  applied_at timestamptz NOT NULL DEFAULT now()
+              );
+              SQL
+
+              for migration in /migrations/*.sql; do
+                filename="$(basename "$migration")"
+
+                if psql -Atqc "SELECT 1 FROM public.schema_migration WHERE filename = '$filename'" | grep -qx 1; then
+                  echo "Already applied: $filename"
+                  continue
+                fi
+
+                echo "Applying: $filename"
+                psql -v ON_ERROR_STOP=1 -f "$migration"
+                psql -v ON_ERROR_STOP=1 -c \
+                  "INSERT INTO public.schema_migration (filename) VALUES ('$filename')"
+              done
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: deck-gl-migrations

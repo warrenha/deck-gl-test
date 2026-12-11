@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app
+  namespace: vessels
+  labels:
+    app.kubernetes.io/name: app
+    app.kubernetes.io/part-of: deck-gl-test
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: vessels-k8s.kudamono.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: app
+                port:
+                  name: http
