@@ -102,10 +102,12 @@ http://kudamono.local:5173/
 The Kubernetes PostgreSQL Service is not exposed outside the cluster. Temporarily forward it to a different local port on Kudamono:
 
 ```bash
-kubectl port-forward service/postgres 5433:5432 --namespace vessels
+./kubernetes/kubectl-port-forward.sh
 ```
 
 Leave that command running. In another terminal, configure an ingestion tool's `DATABASE_URL` to use `127.0.0.1:5433`, then run it normally. This keeps the Kubernetes and Compose datasets independent.
+
+Port `5433` is used by default. Pass another local port as the first argument if needed, for example `./kubernetes/kubectl-port-forward.sh 5434`.
 
 ## Optional Traefik Ingress
 
