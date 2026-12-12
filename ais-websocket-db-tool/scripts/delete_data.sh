@@ -5,16 +5,20 @@ set -euo pipefail
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 env_file=${DELETE_DATA_ENV_FILE:-$script_dir/../.env}
 
-if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^[1-9][0-9]*$ || ( $# -eq 2 && "$2" != --apply ) ]]; then
-    echo "Usage: $0 DATASET_ID [--apply]" >&2
+if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Usage: $0 DATASET_ID [--preview]" >&2
     echo "Set DELETE_DATA_ENV_FILE to use a different .env file." >&2
     exit 1
 fi
 
-apply=false
-if [[ ${2:-} == --apply ]]; then
-    apply=true
-fi
+case "${2---apply}" in
+    --apply) apply=true ;;
+    --preview) apply=false ;;
+    *)
+        echo "Usage: $0 DATASET_ID [--preview]" >&2
+        exit 1
+        ;;
+esac
 
 exec node --input-type=module - "$env_file" "$script_dir/delete_dataset.sql" "$1" "$apply" <<'JS'
 import { spawnSync } from 'node:child_process'
