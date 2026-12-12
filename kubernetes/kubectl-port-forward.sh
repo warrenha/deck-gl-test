@@ -3,7 +3,7 @@
 set -euo pipefail
 
 namespace="vessels"
-local_port="${1:-5433}"
+local_port="${1:-5434}"
 postgres_port="5432"
 
 if [[ ! "$local_port" =~ ^[0-9]+$ ]]; then

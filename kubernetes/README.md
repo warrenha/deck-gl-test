@@ -105,9 +105,9 @@ The Kubernetes PostgreSQL Service is not exposed outside the cluster. Temporaril
 ./kubernetes/kubectl-port-forward.sh
 ```
 
-Leave that command running. In another terminal, configure an ingestion tool's `DATABASE_URL` to use `127.0.0.1:5433`, then run it normally. This keeps the Kubernetes and Compose datasets independent.
+Leave that command running. In another terminal, configure an ingestion tool's `DATABASE_URL` to use `127.0.0.1:5434`, then run it normally. This keeps the Kubernetes and Compose datasets independent.
 
-Port `5433` is used by default. Pass another local port as the first argument if needed, for example `./kubernetes/kubectl-port-forward.sh 5434`.
+Port `5434` is used by default. Pass another local port as the first argument if needed, for example `./kubernetes/kubectl-port-forward.sh 5435`.
 
 ## Optional Traefik Ingress
 
