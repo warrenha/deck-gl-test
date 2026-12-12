@@ -18,9 +18,13 @@ const DateFormatter = new Intl.DateTimeFormat('en-US', {
 const getDatasetLabel = (dataset: Dataset, datasets: Dataset[]): string => {
     const duplicateName = datasets.some((d) => d.id !== dataset.id && d.locationName === dataset.locationName)
 
-    return duplicateName
-        ? `${dataset.locationName} — ${DateFormatter.format(new Date(dataset.voyageDate))}`
-        : dataset.locationName
+    if (!duplicateName) return dataset.locationName
+
+    const label = `${dataset.locationName} — ${DateFormatter.format(new Date(dataset.voyageDate))}`
+    const sameDay = datasets.some((d) =>
+        d.id !== dataset.id && d.locationName === dataset.locationName && d.voyageDate === dataset.voyageDate
+    )
+    return sameDay ? `${label} (#${dataset.id})` : label
 }
 
 const DatasetSelect = (props: Props) => {

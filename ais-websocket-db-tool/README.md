@@ -13,23 +13,7 @@ Create its local environment file and set the PostgreSQL password:
 cp ais-websocket-db-tool/.env.example ais-websocket-db-tool/.env
 ```
 
-Apply both migrations from the `docker` directory:
-
-```sh
-cd docker
-./apply-migration.sh
-./apply-migration.sh ../deck-gl-api/migrations/002_add_position_event_id.sql
-./apply-migration.sh ../deck-gl-api/migrations/003_convert_vessel_identifiers_to_integers.sql
-./apply-migration.sh ../deck-gl-api/migrations/004_drop_unused_vessel_metadata.sql
-./apply-migration.sh ../deck-gl-api/migrations/005_classify_special_mmsi.sql
-./apply-migration.sh ../deck-gl-api/migrations/006_create_mid_country.sql
-./apply-migration.sh ../deck-gl-api/migrations/007_create_basemap.sql
-./apply-migration.sh ../deck-gl-api/migrations/008_create_ais_dataset.sql
-./apply-migration.sh ../deck-gl-api/migrations/009_move_ais_dataset.sql
-./apply-migration.sh ../deck-gl-api/migrations/010_add_basemap_hide_layers.sql
-./apply-migration.sh ../deck-gl-api/migrations/011_create_vessel_type.sql
-cd ..
-```
+Apply the migrations through 022 using the [Docker](../docker/README.md) or [Kubernetes](../kubernetes/README.md) instructions.
 
 Run for two minutes from the repository root:
 
@@ -46,9 +30,19 @@ pnpm dev:tool -- 2
 If the duration is omitted, the tool runs until `Ctrl-C`. The default bounding
 box covers the English Channel and can be changed in `.env`.
 
-Set `OPEN_WATERS_LOCATION_NAME` in `.env` to the human-readable location name for the capture. When a run completes cleanly,
-the tool upserts an `ais.ais_dataset` row for each voyage date it received and makes the newest date active. The stored
-location name does not include the date.
+Set `OPEN_WATERS_LOCATION_NAME` in `.env` to the human-readable location name for the capture. Each run creates its own
+dataset before connecting to OpenWaters and logs the new dataset ID. The dataset date is the UTC date the run started.
+A successful run becomes ready and appears in the app if it saved positions. Failed runs can be inspected by ID.
+
+From the repository root, preview or delete a dataset and its voyages and positions using that ID:
+
+```sh
+./ais-websocket-db-tool/scripts/preview_delete_data.sh 123
+./ais-websocket-db-tool/scripts/delete_data.sh 123
+```
+
+Both scripts use the collector's `.env`. Deletion is refused while the dataset status is `importing`. If a process
+was forcibly killed, verify that it has stopped before marking its dataset `failed` in PostgreSQL.
 
 After the run, inspect the row counts on `kudamono` with:
 

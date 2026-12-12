@@ -29,6 +29,7 @@ export class Database {
             has_numeric_identifiers: boolean
             has_mid_country: boolean
             has_ais_dataset: boolean
+            has_dataset_ownership: boolean
         }>(`
             SELECT
                 to_regclass('ais.position_report')::text AS position_report,
@@ -50,7 +51,14 @@ export class Database {
                     AND data_type = 'integer'
                 ) AS has_numeric_identifiers,
                 to_regclass('ais.mid_country') IS NOT NULL AS has_mid_country,
-                to_regclass('ais.ais_dataset') IS NOT NULL AS has_ais_dataset
+                to_regclass('ais.ais_dataset') IS NOT NULL AS has_ais_dataset,
+                EXISTS (
+                    SELECT 1
+                    FROM information_schema.columns
+                    WHERE table_schema = 'ais'
+                      AND table_name = 'vessel_voyage'
+                      AND column_name = 'dataset_id'
+                ) AS has_dataset_ownership
         `)
         const schema = result.rows[0]
 
@@ -76,15 +84,19 @@ export class Database {
         if (!schema.has_ais_dataset) {
             throw new Error('AIS dataset configuration is missing; apply migrations 008 and 009')
         }
+
+        if (!schema.has_dataset_ownership) {
+            throw new Error('Dataset ownership is missing; apply migration 022')
+        }
     }
 
-    async savePosition(event: IdentifiedOpenWatersEvent, position: PositionData): Promise<boolean> {
+    async savePosition(datasetId: string, event: IdentifiedOpenWatersEvent, position: PositionData): Promise<boolean> {
         const client = await this.pool.connect()
 
         try {
             await client.query('BEGIN')
             await this.upsertPlaceholderVessel(client, position)
-            const voyageId = await this.upsertVoyage(client, position.mmsi, position.voyageDate)
+            const voyageId = await this.upsertVoyage(client, datasetId, position.mmsi, position.voyageDate)
             const result = await client.query(`
                 INSERT INTO ais.position_report (
                     event_id, voyage_id, position, speed_over_ground_knots,
@@ -95,7 +107,7 @@ export class Database {
                     $1, $2, ST_SetSRID(ST_MakePoint($3, $4), 4326), $5, $6, $7,
                     $8, $9, $10, $11, $12, $13::jsonb
                 )
-                ON CONFLICT (event_id) DO NOTHING
+                ON CONFLICT (voyage_id, event_id) DO NOTHING
             `, [
                 event.id, voyageId, position.longitude, position.latitude,
                 position.speedOverGround, position.courseOverGround, position.trueHeading,
@@ -113,7 +125,7 @@ export class Database {
         }
     }
 
-    async saveStaticData(data: StaticData): Promise<void> {
+    async saveStaticData(datasetId: string, data: StaticData): Promise<void> {
         const client = await this.pool.connect()
 
         try {
@@ -188,6 +200,7 @@ export class Database {
             ])
             await this.upsertVoyage(
                 client,
+                datasetId,
                 data.mmsi,
                 data.voyageDate,
                 data.destination,
@@ -203,41 +216,26 @@ export class Database {
         }
     }
 
-    async saveDatasets(locationName: string, boundingBox: BoundingBox, voyageDates: string[]): Promise<number> {
-        const dates = [...new Set(voyageDates)].sort()
-
-        if (dates.length === 0) return 0
-
+    async createDataset(locationName: string, boundingBox: BoundingBox): Promise<string> {
         const [minLat, minLon, maxLat, maxLon] = boundingBox
         const bounds = [minLon, minLat, maxLon, maxLat]
-        const client = await this.pool.connect()
+        const result = await this.pool.query<{ id: string }>(`
+            INSERT INTO ais.ais_dataset (location_name, voyage_date, bounds)
+            VALUES ($1, (now() AT TIME ZONE 'UTC')::date, $2::double precision[])
+            RETURNING id
+        `, [locationName, bounds])
+        const dataset = result.rows[0]
 
-        try {
-            await client.query('BEGIN')
+        if (!dataset) throw new Error('Unable to create AIS dataset')
+        return dataset.id
+    }
 
-            for (const voyageDate of dates) {
-                await client.query(`
-                    INSERT INTO ais.ais_dataset (
-                        location_name,
-                        voyage_date,
-                        bounds,
-                        is_active
-                    )
-                    VALUES ($1, $2, $3::double precision[], true)
-                    ON CONFLICT (location_name, voyage_date) DO UPDATE SET
-                        bounds = EXCLUDED.bounds,
-                        is_active = true,
-                        updated_at = now()
-                `, [locationName, voyageDate, bounds])
-            }
-            await client.query('COMMIT')
-            return dates.length
-        } catch (error) {
-            await rollback(client)
-            throw error
-        } finally {
-            client.release()
-        }
+    async finishDataset(id: string, status: 'ready' | 'failed', isActive = false): Promise<void> {
+        await this.pool.query(`
+            UPDATE ais.ais_dataset
+            SET status = $2, is_active = $3, updated_at = now()
+            WHERE id = $1 AND status = 'importing'
+        `, [id, status, isActive])
     }
 
     async close(): Promise<void> {
@@ -261,6 +259,7 @@ export class Database {
 
     private async upsertVoyage(
         client: PoolClient,
+        datasetId: string,
         mmsi: number,
         voyageDate: string,
         destination: string | null = null,
@@ -268,15 +267,15 @@ export class Database {
         etaResolved: Date | null = null
     ): Promise<string> {
         const result = await client.query<VoyageRow>(`
-            INSERT INTO ais.vessel_voyage (mmsi, voyage_date, destination, eta_raw, eta_resolved)
-            VALUES ($1, $2, $3, $4, $5)
-            ON CONFLICT (mmsi, voyage_date) DO UPDATE SET
+            INSERT INTO ais.vessel_voyage (dataset_id, mmsi, voyage_date, destination, eta_raw, eta_resolved)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            ON CONFLICT (dataset_id, mmsi, voyage_date) DO UPDATE SET
                 destination = COALESCE(EXCLUDED.destination, ais.vessel_voyage.destination),
                 eta_raw = COALESCE(EXCLUDED.eta_raw, ais.vessel_voyage.eta_raw),
                 eta_resolved = COALESCE(EXCLUDED.eta_resolved, ais.vessel_voyage.eta_resolved),
                 updated_at = now()
             RETURNING id
-        `, [mmsi, voyageDate, destination, etaRaw, etaResolved])
+        `, [datasetId, mmsi, voyageDate, destination, etaRaw, etaResolved])
 
         const voyage = result.rows[0]
 

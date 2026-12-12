@@ -49,8 +49,6 @@ const main = async (): Promise<void> => {
         progressLineActive = false
     }
 
-    const processor = new EventProcessor(database, stats, writeProgress)
-
     const stop = (reason: string): void => {
         if (controller.signal.aborted) return
         endProgressLine()
@@ -71,8 +69,12 @@ const main = async (): Promise<void> => {
         console.log('Run duration: until interrupted')
     }
 
+    let datasetId: string | undefined
     try {
         await database.verifySchema()
+        datasetId = await database.createDataset(config.locationName, config.boundingBox)
+        console.log(`AIS dataset: ${datasetId}`)
+        const processor = new EventProcessor(database, datasetId, stats, writeProgress)
         console.log(`Location: ${config.locationName}`)
         console.log(`Bounding box: ${config.boundingBox.join(',')}`)
         await streamOpenWaters({
@@ -81,12 +83,17 @@ const main = async (): Promise<void> => {
             signal: controller.signal,
             processFrame: (frame) => processor.process(frame)
         })
-        const savedDatasets = await database.saveDatasets(
-            config.locationName,
-            config.boundingBox,
-            processor.getVoyageDates()
-        )
-        console.log(`AIS datasets saved: ${savedDatasets}`)
+        await database.finishDataset(datasetId, 'ready', stats.positions > 0)
+        console.log(`AIS dataset ready: ${datasetId}`)
+    } catch (error) {
+        if (datasetId) {
+            try {
+                await database.finishDataset(datasetId, 'failed')
+            } catch (statusError) {
+                console.error(`Unable to mark AIS dataset ${datasetId} as failed`, statusError)
+            }
+        }
+        throw error
     } finally {
         if (durationTimer) clearTimeout(durationTimer)
         await database.close()

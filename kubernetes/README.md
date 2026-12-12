@@ -73,6 +73,9 @@ The PVC is separate from the Docker named volume. Deleting the PostgreSQL Pod or
 
 The migration Job records applied filenames in `public.schema_migration`. Run the same helper again after adding migration files; previously applied files will be skipped:
 
+Before applying migration 022 to an existing database, stop the AIS collector. The migration clears existing capture
+datasets, voyages, position reports and encounter results. Rebuild and roll out the API and app after applying it.
+
 ```bash
 ./kubernetes/kubectl-setup-db.sh
 ```

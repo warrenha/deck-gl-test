@@ -131,27 +131,6 @@ const server = createServer(async (request, response) => {
         return
     }
 
-    const encountersMatch = /^\/api\/datasets\/(\d+)\/encounters$/.exec(url.pathname)
-
-    if (request.method === 'GET' && encountersMatch) {
-        try {
-            const dataset = await database.getDataset(encountersMatch[1]!)
-
-            if (!dataset) {
-                writeJson(response, 404, { error: 'AIS dataset not found' })
-                return
-            }
-
-            const analysis = await database.getEncounterAnalysis(dataset)
-            const headers = analysis.run ? DatasetCacheHeaders : { 'cache-control': 'no-store' }
-            writeJson(response, 200, analysis, headers)
-        } catch (error) {
-            console.error('Unable to load encounter analysis', error)
-            writeJson(response, 500, { error: 'Unable to load encounter analysis' })
-        }
-        return
-    }
-
     writeJson(response, 404, { error: 'Not found' })
 })
 

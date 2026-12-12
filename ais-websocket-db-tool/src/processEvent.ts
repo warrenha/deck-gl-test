@@ -11,10 +11,9 @@ import { Database } from './database.js'
 import type { IngestionStats } from './types.js'
 
 export class EventProcessor {
-    private readonly voyageDates = new Set<string>()
-
     constructor(
         private readonly database: Database,
+        private readonly datasetId: string,
         private readonly stats: IngestionStats,
         private readonly onProgress: () => void = () => undefined
     ) {}
@@ -45,8 +44,7 @@ export class EventProcessor {
                 return
             }
 
-            const inserted = await this.database.savePosition(event, position)
-            this.voyageDates.add(position.voyageDate)
+            const inserted = await this.database.savePosition(this.datasetId, event, position)
 
             if (inserted) this.stats.positions += 1
             else this.stats.duplicatePositions += 1
@@ -56,15 +54,11 @@ export class EventProcessor {
         const staticData = getStaticData(event)
 
         if (staticData) {
-            await this.database.saveStaticData(staticData)
+            await this.database.saveStaticData(this.datasetId, staticData)
             this.stats.staticUpdates += 1
             return
         }
 
         this.stats.invalid += 1
-    }
-
-    getVoyageDates(): string[] {
-        return [...this.voyageDates].sort()
     }
 }

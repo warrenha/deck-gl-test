@@ -49,7 +49,13 @@ Apply the application database migration:
 ./apply-migration.sh ../deck-gl-api/migrations/017_add_dataset_trail_length_multiplier.sql
 ./apply-migration.sh ../deck-gl-api/migrations/018_add_default_dataset.sql
 ./apply-migration.sh ../deck-gl-api/migrations/019_create_encounter_analysis.sql
+./apply-migration.sh ../deck-gl-api/migrations/020_update_basemap_style.sql
+./apply-migration.sh ../deck-gl-api/migrations/021_update_basemap_hidden_layers.sql
+./apply-migration.sh ../deck-gl-api/migrations/022_reset_captures_and_add_dataset_ownership.sql
 ```
+
+Migration 022 clears existing datasets, voyages, position reports and encounter results. Stop collection before applying it
+to an existing database. The migration preserves shared vessel metadata, lookup tables and basemap settings.
 
 The script uses `.env` through Docker Compose and applies `deck-gl-api/migrations/001_create_ais_schema.sql`. To apply a different SQL file, pass its path as the first argument.
 
@@ -62,7 +68,7 @@ Check the tables created in the `ais` schema:
 Run a SQL query using the PostgreSQL connection values from `.env`:
 
 ```sh
-./run_query.sh 'SELECT count(*) FROM analysis.vessel_encounter;'
+./run_query.sh 'SELECT count(*) FROM ais.ais_dataset;'
 ```
 
 Check its status and logs:

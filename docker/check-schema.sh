@@ -15,5 +15,4 @@ docker compose \
     -f "$docker_dir/compose.yaml" \
     exec -T postgres \
     sh -c 'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
-        --command "\\dt ais.*" \
-        --command "\\dt analysis.*"'
+        --command "\\dt ais.*"'
