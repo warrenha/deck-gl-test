@@ -70,6 +70,7 @@ body {
 .dataset-stats table {
     border-collapse: collapse;
     width: 100%;
+    font-weight: normal;
 }
 
 .dataset-stats th,
@@ -77,6 +78,9 @@ body {
     border-bottom: 1px solid #ddd;
     padding: 8px 12px 8px 0;
     text-align: left;
+}
+.dataset-stats th {
+    font-weight: 500;
 }
 
 .dataset-stats tr > :nth-last-child(-n + 4) {
