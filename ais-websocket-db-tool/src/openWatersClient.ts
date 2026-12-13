@@ -35,6 +35,7 @@ const streamOnce = async (options: StreamOptions): Promise<void> => {
         options.signal.addEventListener('abort', closeSocket, { once: true })
 
         socket.on('open', () => {
+            console.log('WebSocket connected (handshake complete).')
             socket.send(JSON.stringify({
                 type: 'subscribe',
                 bbox: [options.boundingBox],
