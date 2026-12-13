@@ -43,7 +43,7 @@ kubectl apply -f kubernetes/namespace.yaml
 cp kubernetes/postgres.env.example kubernetes/postgres.env
 ```
 
-Edit `kubernetes/postgres.env` and replace the example passwords. Set `POSTGRES_USER_RO=webro` and choose the password you will enter when creating that role in step 4. The file is ignored by Git. Create or update the Kubernetes Secret:
+Edit `kubernetes/postgres.env` and replace the example passwords. Set `POSTGRES_USER_RO=webro` and choose a `POSTGRES_PASSWORD_RO` for the role created in step 4. The file is ignored by Git. Create or update the Kubernetes Secret:
 
 ```bash
 ./kubernetes/kubectl-create-secret.sh
@@ -82,27 +82,22 @@ datasets, voyages, position reports and encounter results. Rebuild and roll out 
 
 ## 4. Start the API and app
 
-After the migrations, set up the Go API's read-only PostgreSQL login on Kudamono.
-
-```bash
-./kubernetes/db-create-user-webro.sh
-```
-
-The script creates `webro` if needed, grants read access to the statistics tables, and prompts for the password from `POSTGRES_PASSWORD_RO`. If you already have a `postgres.env` from an earlier deployment, add these two lines and use the same password you entered for `webro`.
+After the migrations, make sure `kubernetes/postgres.env` has the Go API's read-only credentials.
 
 ```bash
 POSTGRES_USER_RO=webro
 POSTGRES_PASSWORD_RO=your-webro-password
 ```
 
-Update the shared Secret and deploy.
+Create or update the database login, refresh the shared Secret, and deploy.
 
 ```bash
+./kubernetes/db-create-user-ro.sh
 ./kubernetes/kubectl-create-secret.sh
 ./kubernetes/kubectl-deploy-api-app.sh
 ```
 
-If you change the password later, restart `deployment/go-api` after updating the Secret so the pod reads the new password.
+The role helper reads both values from `postgres.env`, sets the role's password, and grants read access to the statistics tables. If you change the password later, rerun both helpers and restart `deployment/go-api` so the pod reads the new password.
 
 The helper verifies that PostgreSQL is ready and the migrations completed, deploys both APIs and the app, and waits for their rollouts. When adding Go to an existing cluster, restart the existing app once after the helper completes so it loads the new Nginx route:
 
