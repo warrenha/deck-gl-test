@@ -154,7 +154,13 @@ kubectl rollout status deployment/go-api --namespace vessels
 kubectl rollout status deployment/app --namespace vessels
 ```
 
-For a registry-based deployment, replace the local image names with immutable GHCR tags and change the pull policy to `IfNotPresent`.
+To deploy the three app and API images from GHCR, give the helper the full commit tag from a successful **Publish ARM64 images** run. This skips the local build and import for those images.
+
+```bash
+./kubernetes/kubectl-deploy-api-app.sh FULL_COMMIT_TAG
+```
+
+The helper uses the same tag for `app`, `api`, and `go-api` and waits for each rollout. For private packages, first create a `ghcr-pull` image pull Secret in the `vessels` namespace. PostgreSQL keeps its existing image and storage.
 
 ## Useful administration commands
 
