@@ -40,7 +40,7 @@ const datasetStatsSQL = `
 	) AS positions ON true
 	WHERE d.status = 'ready'
 	GROUP BY d.id
-	ORDER BY d.voyage_date DESC, d.id DESC
+	ORDER BY d.voyage_date ASC, min(positions.first_at) ASC NULLS LAST, d.id ASC
 `
 
 func main() {
