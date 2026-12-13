@@ -4,6 +4,33 @@ set -euo pipefail
 
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 namespace="vessels"
+image_tag="${1:-}"
+
+if [[ $# -gt 1 ]] || { [[ $# -eq 1 ]] && [[ ! "$image_tag" =~ ^[0-9a-f]{40}$ ]]; }; then
+    echo "Usage: $0 [GHCR_COMMIT_TAG]" >&2
+    exit 1
+fi
+
+apply_deployment() {
+    local name="$1"
+    local manifest="$script_directory/$name/deployment.yaml"
+
+    if [[ -z "$image_tag" ]]; then
+        kubectl apply -f "$manifest"
+        return
+    fi
+
+    # Set the registry image and pull policy in the same change.
+    kubectl patch --local -f "$manifest" --type=strategic --output yaml --patch "{
+        \"spec\": {\"template\": {\"spec\": {
+            \"containers\": [{
+                \"name\": \"$name\",
+                \"image\": \"ghcr.io/warrenha/deck-gl-test-$name:$image_tag\",
+                \"imagePullPolicy\": \"IfNotPresent\"
+            }]${pull_secret_patch}
+        }}}
+    }" | kubectl apply -f -
+}
 
 postgres_ready="$(kubectl get statefulset postgres \
     --namespace "$namespace" \
@@ -34,17 +61,26 @@ if [[ "$go_credentials" != "ready" ]]; then
     exit 1
 fi
 
+pull_secret_patch=""
+if [[ -n "$image_tag" ]]; then
+    pull_secret="$(kubectl get secret ghcr-pull --namespace "$namespace" --ignore-not-found --output name)"
+    if [[ -n "$pull_secret" ]]; then
+        pull_secret_patch=', "imagePullSecrets": [{"name": "ghcr-pull"}]'
+    fi
+    echo "Using GHCR images tagged $image_tag."
+fi
+
 echo "Deploying the API..."
 kubectl apply -f "$script_directory/api/service.yaml"
-kubectl apply -f "$script_directory/api/deployment.yaml"
+apply_deployment api
 
 echo "Deploying the Go API..."
 kubectl apply -f "$script_directory/go-api/service.yaml"
-kubectl apply -f "$script_directory/go-api/deployment.yaml"
+apply_deployment go-api
 
 echo "Deploying the app..."
 kubectl apply -f "$script_directory/app/service.yaml"
-kubectl apply -f "$script_directory/app/deployment.yaml"
+apply_deployment app
 
 echo "Waiting for the API rollout..."
 kubectl rollout status deployment/api \
