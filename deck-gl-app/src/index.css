@@ -49,6 +49,41 @@ body {
     height: 50px;
 }
 
+.dataset-stats {
+    box-sizing: border-box;
+    color: #222;
+    font: 14px/1.45 system-ui, sans-serif;
+    margin: 32px auto 0;
+    max-width: 960px;
+    padding: 0 16px;
+}
+
+.dataset-stats h2 {
+    font-size: 20px;
+    margin: 0 0 8px;
+}
+
+.dataset-stats__scroll {
+    overflow-x: auto;
+}
+
+.dataset-stats table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.dataset-stats th,
+.dataset-stats td {
+    border-bottom: 1px solid #ddd;
+    padding: 8px 12px 8px 0;
+    text-align: left;
+}
+
+.dataset-stats tr > :nth-last-child(-n + 4) {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
 @media (max-width: 600px) {
     .page-header {
         align-items: stretch;

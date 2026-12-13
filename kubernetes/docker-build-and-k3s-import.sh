@@ -15,6 +15,7 @@ trap cleanup EXIT
 images=(
     deck-gl-postgis:18
     deck-gl-api:latest
+    deck-gl-go-api:latest
     deck-gl-app:latest
 )
 
@@ -24,7 +25,7 @@ sudo -v
 echo "Building Docker images..."
 (
     cd "$repository_directory/docker"
-    docker compose build postgres api app
+    docker compose build postgres api go-api app
 )
 
 echo "Saving Docker images to a temporary archive..."
@@ -34,4 +35,4 @@ echo "Importing images into the k3s containerd image store..."
 sudo k3s ctr images import "$archive"
 
 echo "Imported images:"
-sudo k3s ctr images list | grep -E 'deck-gl-(postgis|api|app)'
+sudo k3s ctr images list | grep -E 'deck-gl-(postgis|api|go-api|app)'

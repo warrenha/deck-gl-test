@@ -11,7 +11,7 @@ The manifests create:
 - the `vessels` namespace;
 - a PostgreSQL/PostGIS StatefulSet with a 20 GiB local-path PVC;
 - a migration Job that applies the SQL files in `deck-gl-api/migrations`;
-- API and app Deployments;
+- TypeScript API, Go API and app Deployments;
 - internal PostgreSQL and API Services;
 - an app NodePort Service on port `30517`;
 - an optional Traefik Ingress.
@@ -26,7 +26,7 @@ From the repository root on Kudamono, run the helper script:
 ./kubernetes/docker-build-and-k3s-import.sh
 ```
 
-The script builds the three images with Docker Compose, saves them to a temporary archive, imports the archive into k3s's containerd image store, and removes the archive when finished.
+The script builds the four images with Docker Compose, saves them to a temporary archive, imports the archive into k3s's containerd image store, and removes the archive when finished.
 
 Verify that k3s can see them:
 
@@ -82,11 +82,46 @@ datasets, voyages, position reports and encounter results. Rebuild and roll out 
 
 ## 4. Start the API and app
 
+After the migrations, set up the Go API's read-only PostgreSQL login once. On Kudamono, open `psql` inside Postgres:
+
+```bash
+kubectl exec -it -n vessels statefulset/postgres -- sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+In `psql`, create the role and choose a password when prompted:
+
+```sql
+CREATE ROLE go_api_reader LOGIN;
+GRANT USAGE ON SCHEMA ais TO go_api_reader;
+GRANT SELECT ON ais.ais_dataset, ais.vessel_voyage, ais.position_report TO go_api_reader;
+GRANT SELECT (mmsi, flag) ON ais.vessel TO go_api_reader;
+\password go_api_reader
+\q
+```
+
+If the role already exists, issue the `GRANT SELECT (mmsi, flag)` statement on its own before deploying the updated Go API.
+
+Back in Bash, enter that same password to create the Secret:
+
+```bash
+read -r -s -p 'Go API database password: ' go_db_password
+echo
+printf '%s' "$go_db_password" | kubectl create secret generic go-api-postgres -n vessels \
+    --from-file=PGPASSWORD=/dev/stdin
+unset go_db_password
+```
+
 ```bash
 ./kubernetes/kubectl-deploy-api-app.sh
 ```
 
-The helper verifies that PostgreSQL is ready and the migrations completed, applies the API and app Services and Deployments, waits for both rollouts, and displays their status.
+The helper verifies that PostgreSQL is ready and the migrations completed, deploys both APIs and the app, and waits for their rollouts. When adding Go to an existing cluster, restart the existing app once after the helper completes so it loads the new Nginx route:
+
+```bash
+kubectl rollout restart deployment/app -n vessels
+kubectl rollout status deployment/app -n vessels
+curl -fsS http://kudamono.local:30517/api/dataset-stats
+```
 
 Open the Kubernetes deployment on the local network:
 
@@ -129,8 +164,9 @@ After changing the API or app, rebuild and re-import the images, then recreate t
 
 ```bash
 ./kubernetes/docker-build-and-k3s-import.sh
-kubectl rollout restart deployment/api deployment/app --namespace vessels
+kubectl rollout restart deployment/api deployment/go-api deployment/app --namespace vessels
 kubectl rollout status deployment/api --namespace vessels
+kubectl rollout status deployment/go-api --namespace vessels
 kubectl rollout status deployment/app --namespace vessels
 ```
 
@@ -160,7 +196,7 @@ curl http://127.0.0.1:3002/health
 Stop the Kubernetes workloads without deleting their definitions or PostgreSQL data:
 
 ```bash
-kubectl scale deployment/api deployment/app --replicas=0 --namespace vessels
+kubectl scale deployment/api deployment/go-api deployment/app --replicas=0 --namespace vessels
 kubectl scale statefulset/postgres --replicas=0 --namespace vessels
 ```
 
@@ -168,7 +204,7 @@ Start them again:
 
 ```bash
 kubectl scale statefulset/postgres --replicas=1 --namespace vessels
-kubectl scale deployment/api deployment/app --replicas=1 --namespace vessels
+kubectl scale deployment/api deployment/go-api deployment/app --replicas=1 --namespace vessels
 ```
 
 Do not delete the `vessels` namespace or `postgres-data` PVC unless the Kubernetes database can be discarded. Keep Docker Compose running until the Kubernetes deployment and a separate Cloudflare Tunnel cutover have been verified.
