@@ -56,8 +56,6 @@
 .vessel-type-sunburst__label {
     dominant-baseline: middle;
     fill: rgba(0, 0, 0, 0.6);
-    font-family: sans-serif;
-    font-size: 11px;
     pointer-events: none;
     transition: opacity 150ms ease;
 }

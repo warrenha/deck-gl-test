@@ -29,6 +29,10 @@ type TypeGroup = VesselTypeBreakdown['hierarchy']['children'][number]
 const ChartSize = 540
 const InnerRadius = 68
 const RingWidth = 96
+const LabelInset = 8
+const LabelFontSize = 11
+const LabelFontFamily = 'sans-serif'
+const LabelWidth = RingWidth - 2 * LabelInset - 1
 const AnimationDurationMilliseconds = 750
 const MinimumGroupAngle = 0.13
 const MinimumTypeAngle = 0.3
@@ -65,13 +69,27 @@ const getColor = (d: HierarchyRectangularNode<ChartNode>): string => {
 
 const getLabelTransform = (d: HierarchyRectangularNode<ChartNode>): string => {
     const angle = (d.x0 + d.x1) / 2 * 180 / Math.PI
-    const radius = InnerRadius + (d.y0 - 1) * RingWidth + 8
+    const radius = InnerRadius + (d.y0 - 1) * RingWidth + LabelInset
 
     return `rotate(${angle - 90}) translate(${radius},0) rotate(${angle < 180 ? 0 : 180})`
 }
 
 const getLabelAnchor = (d: HierarchyRectangularNode<ChartNode>): 'start' | 'end' =>
     (d.x0 + d.x1) / 2 < Math.PI ? 'start' : 'end'
+
+const fitLabel = (label: string, context: CanvasRenderingContext2D | null): string => {
+    if (!context) return ''
+    if (context.measureText(label).width <= LabelWidth) return label
+
+    const characters = Array.from(label)
+    while (characters.length > 0) {
+        characters.pop()
+        const shortened = characters.join('').trimEnd() + '…'
+        if (context.measureText(shortened).width <= LabelWidth) return shortened
+    }
+
+    return ''
+}
 
 const getPath = (d: HierarchyRectangularNode<ChartNode>): string =>
     d.ancestors().reverse().slice(1).map((a) => a.data.name).join(' → ')
@@ -167,7 +185,16 @@ const SunburstChart = (props: Props) => {
 
         return partition<ChartNode>().size([2 * Math.PI, tree.height + 1])(tree)
     }, [breakdown])
-    const nodes = root.descendants().filter((d) => d.depth > 0)
+    const nodes = useMemo(() => root.descendants().filter((d) => d.depth > 0), [root])
+    const labels = useMemo(() => {
+        const context = document.createElement('canvas').getContext('2d')
+        if (context) context.font = `${LabelFontSize}px ${LabelFontFamily}`
+
+        // Zoom changes the angle and placement, but the ring width stays fixed.
+        return new Map(nodes.map((d) => [
+            d, fitLabel(d.depth === 1 ? d.data.name.toLowerCase() : d.data.name, context)
+        ]))
+    }, [nodes])
     const basePositions = useMemo(() => {
         const positions = new Map<HierarchyRectangularNode<ChartNode>, Position>()
         root.each((d) => positions.set(d, copyPosition(d)))
@@ -256,11 +283,13 @@ const SunburstChart = (props: Props) => {
                             </path>
                             <text
                                 className="vessel-type-sunburst__label"
+                                fontFamily={LabelFontFamily}
+                                fontSize={LabelFontSize}
                                 transform={getLabelTransform(d)}
                                 textAnchor={getLabelAnchor(d)}
                                 opacity={shouldShowLabel(d) ? 1 : 0}
                             >
-                                {d.depth === 1 ? d.data.name.toLowerCase() : d.data.name}
+                                {labels.get(d)}
                             </text>
                         </g>
                     )
