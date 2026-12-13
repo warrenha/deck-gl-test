@@ -25,12 +25,16 @@ if [[ "$migrations_complete" != "True" ]]; then
     exit 1
 fi
 
-echo "Deploying the API..."
-if ! kubectl get secret go-api-postgres --namespace "$namespace" >/dev/null; then
-    echo "Set up the Go API database login as described in kubernetes/README.md." >&2
+go_credentials="$(kubectl get secret postgres-credentials --namespace "$namespace" \
+    --output 'go-template={{if and (index .data "POSTGRES_USER_RO") (index .data "POSTGRES_PASSWORD_RO")}}ready{{end}}')"
+
+if [[ "$go_credentials" != "ready" ]]; then
+    echo "Set POSTGRES_USER_RO and POSTGRES_PASSWORD_RO in kubernetes/postgres.env." >&2
+    echo "Then run $script_directory/kubectl-create-secret.sh." >&2
     exit 1
 fi
 
+echo "Deploying the API..."
 kubectl apply -f "$script_directory/api/service.yaml"
 kubectl apply -f "$script_directory/api/deployment.yaml"
 

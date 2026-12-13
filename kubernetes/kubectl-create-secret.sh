@@ -15,6 +15,10 @@ if [[ ! -f "$env_file" ]]; then
     exit 1
 fi
 
+if grep -qE '^(POSTGRES_USER_RO|POSTGRES_PASSWORD_RO)=' "$env_file"; then
+    required_keys+=(POSTGRES_USER_RO POSTGRES_PASSWORD_RO)
+fi
+
 for key in "${required_keys[@]}"; do
     if ! grep -qE "^${key}=.+" "$env_file"; then
         echo "Missing or empty value for $key in $env_file" >&2
@@ -23,7 +27,7 @@ for key in "${required_keys[@]}"; do
 done
 
 if grep -q 'replace-with-' "$env_file"; then
-    echo "Replace the example password in $env_file before creating the Secret." >&2
+    echo "Replace the example passwords in $env_file before creating the Secret." >&2
     exit 1
 fi
 

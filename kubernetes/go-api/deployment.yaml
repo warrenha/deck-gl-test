@@ -29,12 +29,15 @@ spec:
                   name: postgres-credentials
                   key: POSTGRES_DB
             - name: PGUSER
-              value: go_api_reader
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_USER_RO
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: go-api-postgres
-                  key: PGPASSWORD
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD_RO
           ports:
             - name: http
               containerPort: 8080

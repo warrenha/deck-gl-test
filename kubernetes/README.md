@@ -43,13 +43,13 @@ kubectl apply -f kubernetes/namespace.yaml
 cp kubernetes/postgres.env.example kubernetes/postgres.env
 ```
 
-Edit `kubernetes/postgres.env` and replace the example password. The file is ignored by Git. Create or update the Kubernetes Secret:
+Edit `kubernetes/postgres.env` and replace the example passwords. Set `POSTGRES_USER_RO=webro` and choose the password you will enter when creating that role in step 4. The file is ignored by Git. Create or update the Kubernetes Secret:
 
 ```bash
 ./kubernetes/kubectl-create-secret.sh
 ```
 
-The script checks that the namespace and required values exist, rejects the example password, restricts the local file permissions, and creates or updates the Secret without printing its contents. A different env-file path can optionally be passed as its first argument.
+The script checks that the namespace and required values exist, rejects the example passwords, restricts the local file permissions, and creates or updates `postgres-credentials` without printing its contents. A different env-file path can optionally be passed as its first argument.
 
 Kubernetes Secrets are only base64-encoded by default, not encrypted. Treat cluster and host access as privileged.
 
@@ -82,38 +82,27 @@ datasets, voyages, position reports and encounter results. Rebuild and roll out 
 
 ## 4. Start the API and app
 
-After the migrations, set up the Go API's read-only PostgreSQL login once. On Kudamono, open `psql` inside Postgres:
+After the migrations, set up the Go API's read-only PostgreSQL login on Kudamono.
 
 ```bash
-kubectl exec -it -n vessels statefulset/postgres -- sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+./kubernetes/db-create-user-webro.sh
 ```
 
-In `psql`, create the role and choose a password when prompted:
-
-```sql
-CREATE ROLE go_api_reader LOGIN;
-GRANT USAGE ON SCHEMA ais TO go_api_reader;
-GRANT SELECT ON ais.ais_dataset, ais.vessel_voyage, ais.position_report TO go_api_reader;
-GRANT SELECT (mmsi, flag) ON ais.vessel TO go_api_reader;
-\password go_api_reader
-\q
-```
-
-If the role already exists, issue the `GRANT SELECT (mmsi, flag)` statement on its own before deploying the updated Go API.
-
-Back in Bash, enter that same password to create the Secret:
+The script creates `webro` if needed, grants read access to the statistics tables, and prompts for the password from `POSTGRES_PASSWORD_RO`. If you already have a `postgres.env` from an earlier deployment, add these two lines and use the same password you entered for `webro`.
 
 ```bash
-read -r -s -p 'Go API database password: ' go_db_password
-echo
-printf '%s' "$go_db_password" | kubectl create secret generic go-api-postgres -n vessels \
-    --from-file=PGPASSWORD=/dev/stdin
-unset go_db_password
+POSTGRES_USER_RO=webro
+POSTGRES_PASSWORD_RO=your-webro-password
 ```
 
+Update the shared Secret and deploy.
+
 ```bash
+./kubernetes/kubectl-create-secret.sh
 ./kubernetes/kubectl-deploy-api-app.sh
 ```
+
+If you change the password later, restart `deployment/go-api` after updating the Secret so the pod reads the new password.
 
 The helper verifies that PostgreSQL is ready and the migrations completed, deploys both APIs and the app, and waits for their rollouts. When adding Go to an existing cluster, restart the existing app once after the helper completes so it loads the new Nginx route:
 
