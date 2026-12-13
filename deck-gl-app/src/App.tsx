@@ -50,7 +50,7 @@ const App = (): ReactElement => {
                 datasetsError={error}
             />
             <section className="dataset-stats" aria-labelledby="dataset-stats-title">
-                <h2 id="dataset-stats-title">Dataset statistics</h2>
+                <h2 id="dataset-stats-title">Datasets</h2>
                 {stats.loading && <p className="loading-message" role="status">Loading dataset statistics…</p>}
                 {stats.error && <p role="status">{stats.error}</p>}
                 {!stats.loading && !stats.error && stats.rows.length === 0 && <p>No ready datasets.</p>}
