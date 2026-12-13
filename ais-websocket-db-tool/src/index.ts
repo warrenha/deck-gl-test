@@ -10,7 +10,10 @@ const formatStats = (stats: IngestionStats): string =>
         `frames=${stats.frames}`,
         `positions=${stats.positions}`,
         `static=${stats.staticUpdates}`,
-        `ignored=${stats.ignored}`,
+        `ignored=${stats.controlFrames + stats.unsupportedFrames + stats.missingEventIds}`,
+        `control=${stats.controlFrames}`,
+        `unsupported=${stats.unsupportedFrames}`,
+        `missingEventId=${stats.missingEventIds}`,
         `invalid=${stats.invalid}`,
         `duplicates=${stats.duplicatePositions}`
     ].join(' ')
@@ -29,7 +32,9 @@ const main = async (): Promise<void> => {
     const controller = new AbortController()
     const stats: IngestionStats = {
         frames: 0,
-        ignored: 0,
+        controlFrames: 0,
+        unsupportedFrames: 0,
+        missingEventIds: 0,
         invalid: 0,
         positions: 0,
         duplicatePositions: 0,
@@ -47,6 +52,11 @@ const main = async (): Promise<void> => {
         if (!progressLineActive) return
         process.stdout.write('\n')
         progressLineActive = false
+    }
+
+    const writeDiagnostic = (message: string): void => {
+        endProgressLine()
+        console.log(message)
     }
 
     const stop = (reason: string): void => {
@@ -74,7 +84,7 @@ const main = async (): Promise<void> => {
         await database.verifySchema()
         datasetId = await database.createDataset(config.locationName, config.boundingBox)
         console.log(`AIS dataset: ${datasetId}`)
-        const processor = new EventProcessor(database, datasetId, stats, writeProgress)
+        const processor = new EventProcessor(database, datasetId, stats, writeProgress, writeDiagnostic)
         console.log(`Location: ${config.locationName}`)
         console.log(`Bounding box: ${config.boundingBox.join(',')}`)
         await streamOpenWaters({

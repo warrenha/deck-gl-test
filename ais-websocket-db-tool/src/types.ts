@@ -72,7 +72,9 @@ export type StaticData = {
 
 export type IngestionStats = {
     frames: number
-    ignored: number
+    controlFrames: number
+    unsupportedFrames: number
+    missingEventIds: number
     invalid: number
     positions: number
     duplicatePositions: number

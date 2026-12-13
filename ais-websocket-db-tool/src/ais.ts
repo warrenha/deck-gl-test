@@ -122,12 +122,12 @@ export function hasEventId(event: OpenWatersEvent): event is IdentifiedOpenWater
     return typeof event.id === 'string' && event.id.length > 0
 }
 
-export function isOpenWatersControlFrame(frame: string): boolean {
+export function parseOpenWatersControlFrame(frame: string): Record<string, unknown> | null {
     try {
         const value: unknown = JSON.parse(frame)
-        return isRecord(value) && typeof value.type === 'string' && value.type !== 'event'
+        return isRecord(value) && typeof value.type === 'string' && value.type !== 'event' ? value : null
     } catch {
-        return false
+        return null
     }
 }
 
