@@ -16,13 +16,8 @@ export type StationaryTrack = {
 }
 
 const StationarySpeedKnots = 0.5
-const MinimumStationaryReports = 3
+const UnderwaySpeedKnots = 1
 export const StationaryReportMaxAge = 10 * 60
-
-const isSlow = (p: VesselWaypoint): boolean => {
-    const speed = p.speedOverGroundKnots
-    return speed != null && speed >= 0 && speed < StationarySpeedKnots
-}
 
 const prepareReplayVoyages = (voyages: VesselTrip[]) => {
     const moving: MovingTrack[] = []
@@ -32,29 +27,32 @@ const prepareReplayVoyages = (voyages: VesselTrip[]) => {
         const { waypoints } = trip
         const reports: StationaryReport[] = []
         let movingStart = 0
-        let index = 0
+        let lastStop: StationaryReport | undefined
 
-        while (index < waypoints.length) {
-            const start = index
-            const point = waypoints[index++]!
-            if (!isSlow(point)) continue
+        for (const [index, waypoint] of waypoints.entries()) {
+            const speed = waypoint.speedOverGroundKnots
+            const hasSpeed = speed != null && Number.isFinite(speed) && speed >= 0
+            const recentStop = lastStop !== undefined &&
+                waypoint.timestamp - lastStop.waypoint.timestamp < StationaryReportMaxAge
+            const speedLimit = recentStop ? UnderwaySpeedKnots : StationarySpeedKnots
+            const stopped = hasSpeed ? speed < speedLimit : recentStop
 
-            while (
-                index < waypoints.length &&
-                isSlow(waypoints[index]!) &&
-                waypoints[index]!.timestamp - waypoints[index - 1]!.timestamp < StationaryReportMaxAge
-            ) {
-                index++
+            if (!stopped) {
+                if (lastStop) lastStop.end = waypoint.timestamp
+                lastStop = undefined
+                continue
             }
-            if (index - start < MinimumStationaryReports) continue
 
-            // Keep the approach and departure while omitting short paths within the stop.
-            if (start > movingStart) moving.push({ trip, waypoints: waypoints.slice(movingStart, start + 1) })
-            movingStart = index - 1
+            if (!lastStop && index > movingStart) {
+                moving.push({ trip, waypoints: waypoints.slice(movingStart, index + 1) })
+            }
+            movingStart = index
 
-            for (let i = start; i < index; i++) {
-                const waypoint = waypoints[i]!
-                reports.push({ waypoint, end: waypoints[i + 1]?.timestamp ?? Infinity })
+            // A missing speed can continue a recent stop without refreshing the dot.
+            if (hasSpeed) {
+                if (lastStop) lastStop.end = waypoint.timestamp
+                lastStop = { waypoint, end: Infinity }
+                reports.push(lastStop)
             }
         }
 
