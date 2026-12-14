@@ -1,9 +1,8 @@
 .dataset-select {
     display: flex;
-    flex: 0 1 230px;
     flex-direction: column;
     gap: 4px;
-    min-width: 0;
+    max-width: 100%;
 }
 
 .dataset-select span {
@@ -26,5 +25,13 @@
     color: #222;
     font: inherit;
     padding: 6px 32px 6px 8px;
-    width: 100%;
+    max-width: min(15rem, 100%);
+    width: 9rem;
+}
+
+@supports (field-sizing: content) {
+    .dataset-select select {
+        field-sizing: content;
+        width: auto;
+    }
 }
