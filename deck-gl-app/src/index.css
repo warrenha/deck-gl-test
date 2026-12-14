@@ -16,7 +16,7 @@ body {
 }
 
 .page-header {
-    align-items: flex-end;
+    align-items: flex-start;
     box-sizing: border-box;
     color: #222;
     display: flex;
@@ -48,8 +48,10 @@ body {
 .page-header__controls {
     align-items: flex-end;
     display: flex;
+    flex: 0 0 auto;
     flex-wrap: wrap;
     gap: 12px;
+    max-width: 100%;
 }
 
 .map-view-select {
@@ -148,7 +150,7 @@ body {
     text-align: right;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
     .page-header {
         align-items: stretch;
         flex-direction: column;

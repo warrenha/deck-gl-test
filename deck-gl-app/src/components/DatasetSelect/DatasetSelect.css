@@ -1,8 +1,9 @@
 .dataset-select {
     display: flex;
-    flex: 0 0 230px;
+    flex: 0 1 230px;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
 }
 
 .dataset-select span {
@@ -26,11 +27,4 @@
     font: inherit;
     padding: 6px 32px 6px 8px;
     width: 100%;
-}
-
-@media (max-width: 600px) {
-    .dataset-select {
-        flex-basis: auto;
-        width: 100%;
-    }
 }
