@@ -33,22 +33,15 @@ const formatCount = (value: number): string => value >= 1_000 ? CountFormatter.f
 const formatPeriod = (info: DatasetInfo): string | null => {
     if (!info.startTime || !info.endTime) return null
     const start = new Date(info.startTime)
-
-    return `Trips are taken from ${DateFormatter.format(start)}`
-}
-
-const formatTime = (info: DatasetInfo): string | null => {
-    if (!info.startTime || !info.endTime) return null
-    const start = new Date(info.startTime)
     const end = new Date(info.endTime)
 
-    return `${TimeFormatter.format(start)} – ${TimeFormatter.format(end)}`
+    return `Trips are from ${DateFormatter.format(start)}, ` +
+        `${TimeFormatter.format(start)} – ${TimeFormatter.format(end)}`
 }
 
 const MapInfoOverlay = (props: Props) => {
     const { dataset, info, loading, error } = props
     const period = info ? formatPeriod(info) : null
-    const time = info ? formatTime(info) : null
 
     return (
         <section className="map-info-overlay" aria-label="AIS dataset information">
@@ -56,7 +49,6 @@ const MapInfoOverlay = (props: Props) => {
             {loading && <p className="loading-message">Loading voyage data…</p>}
             {error && <p className="map-info-overlay__error">{error}</p>}
             {!loading && !error && period && <p>{period}</p>}
-            {!loading && !error && time && <p>{time}</p>}
             {!loading && !error && dataset && !period && <p>No voyage reports are available for this dataset.</p>}
             {!loading && !error && !dataset && <p>No AIS datasets are available.</p>}
             <p>
