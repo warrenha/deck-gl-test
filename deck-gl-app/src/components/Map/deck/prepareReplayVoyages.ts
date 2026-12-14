@@ -17,7 +17,7 @@ export type StationaryTrack = {
 
 const StationarySpeedKnots = 0.5
 const UnderwaySpeedKnots = 1
-export const StationaryReportMaxAge = 10 * 60
+export const StationaryReportMaxAge = 30 * 60
 
 const prepareReplayVoyages = (voyages: VesselTrip[]) => {
     const moving: MovingTrack[] = []
