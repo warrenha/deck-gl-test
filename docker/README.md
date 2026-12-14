@@ -57,6 +57,11 @@ Apply the application database migration:
 Migration 022 clears existing datasets, voyages, position reports and encounter results. Stop collection before applying it
 to an existing database. The migration preserves shared vessel metadata, lookup tables and basemap settings.
 
+To upgrade a Compose database already migrated through 021 and keep its captures, use
+`./apply-migration.sh ./migrate-preserve-captures.sql` in place of migration 022. Stop collection first. This alternative
+assigns voyages by date, checks that every position report falls within its dataset bounds, and removes only unmatched
+voyages with no position reports or encounter references.
+
 The script uses `.env` through Docker Compose and applies `deck-gl-api/migrations/001_create_ais_schema.sql`. To apply a different SQL file, pass its path as the first argument.
 
 Check the tables created in the `ais` schema:
