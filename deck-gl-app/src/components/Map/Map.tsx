@@ -121,8 +121,8 @@ const Map = (props: Props) => {
         <>
             {basemapLoading && <p className="loading-message map-message">Loading basemap…</p>}
             {basemapError && <p className="map-message map-message-error">{basemapError}</p>}
-            <div className="map-container">
-                <div className={heatmap ? 'map map--heatmap' : 'map'} ref={container} />
+            <div className={heatmap ? 'map-container map-container--heatmap' : 'map-container'}>
+                <div className="map" ref={container} />
                 <MapInfoOverlay
                     dataset={selectedDataset}
                     info={datasetInfo}

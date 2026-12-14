@@ -38,7 +38,7 @@
 }
 
 @media (max-width: 600px) {
-    .map--heatmap .maplibregl-ctrl-bottom-left {
+    .map-container--heatmap .maplibregl-ctrl-bottom-left {
         bottom: 24px;
     }
 }
