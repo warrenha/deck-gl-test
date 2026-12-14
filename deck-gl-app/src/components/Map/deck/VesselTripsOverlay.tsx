@@ -1,6 +1,7 @@
 import { MapLibreOverlay } from 'deck.gl'
 import { useEffect, useRef } from 'react'
 
+import createHeatmapLayer from './createHeatmapLayer'
 import createLayer from './createLayer'
 import getTooltip from './getTooltip'
 import './VesselTripsOverlay.css'
@@ -12,6 +13,7 @@ type Props = {
     map: MapLibreMap
     voyages: VesselTrip[]
     playing: boolean
+    heatmap: boolean
     trailLengthMultiplier: number
 }
 
@@ -33,7 +35,7 @@ const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
 }
 
 const VesselTripsOverlay = (props: Props) => {
-    const { map, voyages, playing, trailLengthMultiplier } = props
+    const { map, voyages, playing, heatmap, trailLengthMultiplier } = props
     const playingRef = useRef(playing)
 
     useEffect(() => {
@@ -41,18 +43,30 @@ const VesselTripsOverlay = (props: Props) => {
     }, [playing])
 
     useEffect(() => {
+        const overlay = new MapLibreOverlay({ interleaved: false })
+        let animationFrame: number | undefined
+
+        const cleanup = (): void => {
+            if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
+            if (map.hasControl(overlay)) map.removeControl(overlay)
+        }
+
+        if (heatmap) {
+            overlay.setProps({ layers: voyages.length > 0 ? [createHeatmapLayer(voyages)] : [] })
+            map.addControl(overlay)
+            return cleanup
+        }
+
         const [start, end] = getTimeRange(voyages)
         const hasVoyages = Number.isFinite(start) && Number.isFinite(end)
         const range = hasVoyages ? Math.max(end - start, 1) : 1
         const trailLength = BaseTrailLengthSeconds * trailLengthMultiplier
         let currentTime = start
 
-        const overlay = new MapLibreOverlay({
-            interleaved: false,
+        overlay.setProps({
             layers: hasVoyages ? [createLayer(voyages, start, trailLength)] : [],
             getTooltip: (info) => getTooltip(info, currentTime)
         })
-        let animationFrame: number | undefined
         let previousFrameTime: number | undefined
 
         map.addControl(overlay)
@@ -71,11 +85,8 @@ const VesselTripsOverlay = (props: Props) => {
 
         if (hasVoyages) animationFrame = requestAnimationFrame(animate)
 
-        return () => {
-            if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
-            if (map.hasControl(overlay)) map.removeControl(overlay)
-        }
-    }, [map, trailLengthMultiplier, voyages])
+        return cleanup
+    }, [heatmap, map, trailLengthMultiplier, voyages])
 
     return null
 }

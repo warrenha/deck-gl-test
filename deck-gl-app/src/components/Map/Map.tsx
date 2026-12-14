@@ -23,12 +23,13 @@ type Props = {
     datasetId: string | null
     datasetsLoading: boolean
     datasetsError: string | null
+    heatmap: boolean
 }
 
 setWorkerUrl(workerUrl)
 
 const Map = (props: Props) => {
-    const { datasets, datasetId, datasetsLoading, datasetsError } = props
+    const { datasets, datasetId, datasetsLoading, datasetsError, heatmap } = props
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const [playing, setPlaying] = useState(true)
@@ -84,7 +85,9 @@ const Map = (props: Props) => {
                     loading={loading}
                     error={error}
                 />
-                <MapLegendOverlay items={datasetLegend} />
+                {heatmap
+                    ? <div className="map-legend-overlay">AIS position report density</div>
+                    : <MapLegendOverlay items={datasetLegend} />}
             </div>
             {map && (
                 <>
@@ -93,9 +96,10 @@ const Map = (props: Props) => {
                         map={map}
                         voyages={voyages}
                         playing={playing}
+                        heatmap={heatmap}
                         trailLengthMultiplier={selectedDataset?.trailLengthMultiplier ?? 1}
                     />
-                    <MapControls map={map} playing={playing} onPlayingChange={setPlaying} />
+                    <MapControls map={map} playing={playing} showPlayback={!heatmap} onPlayingChange={setPlaying} />
                 </>
             )}
             <VesselFlagChart datasetId={datasetId} />

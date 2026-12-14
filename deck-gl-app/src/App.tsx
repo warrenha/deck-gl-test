@@ -22,6 +22,7 @@ const formatPositionTime = (value?: string): ReactElement | string => value
 
 const App = (): ReactElement => {
     const [datasetId, setDatasetId] = useState<string | null>(null)
+    const [heatmap, setHeatmap] = useState(false)
     const { datasets, loading, error } = useDatasets()
     const stats = useDatasetStats()
 
@@ -37,17 +38,38 @@ const App = (): ReactElement => {
                 <div className="page-header__copy">
                     <h1>MapLibre + deck.gl example</h1>
                     <p>
-                        Animated AIS vessel voyages rendered with deck.gl’s TripsLayer, shown above MapLibre with an
-                        Open Waters basemap.
+                        Animated AIS vessel voyages and position report density over an Open Waters basemap.
                     </p>
                 </div>
-                <DatasetSelect datasets={datasets} datasetId={datasetId} onDatasetChange={setDatasetId} />
+                <div className="page-header__controls">
+                    <DatasetSelect datasets={datasets} datasetId={datasetId} onDatasetChange={setDatasetId} />
+                    <fieldset className="map-view-select">
+                        <legend>Map view</legend>
+                        <div className="map-view-select__options">
+                            <label>
+                                <input
+                                    type="radio" name="map-view" value="trips"
+                                    checked={!heatmap} onChange={() => setHeatmap(false)}
+                                />
+                                <span>Trips</span>
+                            </label>
+                            <label>
+                                <input
+                                    type="radio" name="map-view" value="heatmap"
+                                    checked={heatmap} onChange={() => setHeatmap(true)}
+                                />
+                                <span>Heatmap</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
             </header>
             <Map
                 datasets={datasets}
                 datasetId={datasetId}
                 datasetsLoading={loading}
                 datasetsError={error}
+                heatmap={heatmap}
             />
             <section className="dataset-stats" aria-labelledby="dataset-stats-title">
                 <h2 id="dataset-stats-title">Datasets</h2>

@@ -9,18 +9,19 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 type MapControlsProps = {
     map: MapLibreMap
     playing: boolean
+    showPlayback: boolean
     onPlayingChange: (playing: boolean) => void
 }
 
 const MapControls = (props: MapControlsProps) => {
-    const { map, playing } = props
+    const { map, playing, showPlayback } = props
 
     return (
         <>
             <CoordinateControl map={map} />
             <NavigationControl map={map} />
             <FullscreenControl map={map} />
-            <PlaybackControl map={map} playing={playing} onPlayingChange={props.onPlayingChange} />
+            {showPlayback && <PlaybackControl map={map} playing={playing} onPlayingChange={props.onPlayingChange} />}
             <ScaleControl map={map} />
         </>
     )
