@@ -25,3 +25,20 @@
 .maplibregl-ctrl-attrib.maplibregl-compact {
     background-color: #ffffffb0;
 }
+
+.maptoolkit-logo {
+    background: #fff;
+    border-radius: 4px;
+}
+
+.maptoolkit-logo img {
+    display: block;
+    height: 24px;
+    width: auto;
+}
+
+@media (max-width: 600px) {
+    .map--heatmap .maplibregl-ctrl-bottom-left {
+        bottom: 24px;
+    }
+}

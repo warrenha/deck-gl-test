@@ -1,4 +1,4 @@
-import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl'
+import { AttributionControl, Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
@@ -26,7 +26,8 @@ type Props = {
     heatmap: boolean
 }
 
-const HeatmapStyleUrl = 'https://tiles.openfreemap.org/styles/dark'
+const HeatmapStyleUrl = 'https://styles.maptoolkit.org/dark.json'
+const MaptoolkitLogoUrl = 'https://docs.maptoolkit.org/images/maptoolkit-attribution.png'
 
 setWorkerUrl(workerUrl)
 
@@ -55,6 +56,7 @@ const Map = (props: Props) => {
             style: basemap.styleUrl,
             bounds: basemap.bounds,
             fitBoundsOptions: { padding: basemap.padding },
+            attributionControl: false,
             cooperativeGestures: true
         })
         instance.on('style.load', () => {
@@ -79,6 +81,37 @@ const Map = (props: Props) => {
     }, [map, basemap, heatmap])
 
     useEffect(() => {
+        if (!map) return
+
+        const attribution = new AttributionControl(heatmap ? { compact: false } : undefined)
+        map.addControl(attribution)
+
+        if (!heatmap) {
+            return () => {
+                if (map.hasControl(attribution)) map.removeControl(attribution)
+            }
+        }
+
+        const link = document.createElement('a')
+        link.className = 'maplibregl-ctrl maptoolkit-logo'
+        link.href = 'https://www.maptoolkit.org/'
+
+        const image = document.createElement('img')
+        image.src = MaptoolkitLogoUrl
+        image.alt = 'Maptoolkit'
+        image.height = 24
+        link.append(image)
+
+        const logo = { onAdd: () => link, onRemove: () => link.remove() }
+        map.addControl(logo, 'bottom-left')
+
+        return () => {
+            if (map.hasControl(logo)) map.removeControl(logo)
+            if (map.hasControl(attribution)) map.removeControl(attribution)
+        }
+    }, [map, heatmap])
+
+    useEffect(() => {
         if (!map || !selectedDataset) return
 
         map.fitBounds(selectedDataset.viewBounds ?? selectedDataset.bounds, { padding: 0 })
@@ -89,7 +122,7 @@ const Map = (props: Props) => {
             {basemapLoading && <p className="loading-message map-message">Loading basemap…</p>}
             {basemapError && <p className="map-message map-message-error">{basemapError}</p>}
             <div className="map-container">
-                <div className="map" ref={container} />
+                <div className={heatmap ? 'map map--heatmap' : 'map'} ref={container} />
                 <MapInfoOverlay
                     dataset={selectedDataset}
                     info={datasetInfo}
