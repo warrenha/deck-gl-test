@@ -26,6 +26,8 @@ type Props = {
     heatmap: boolean
 }
 
+const HeatmapStyleUrl = 'https://tiles.openfreemap.org/styles/dark'
+
 setWorkerUrl(workerUrl)
 
 const Map = (props: Props) => {
@@ -55,17 +57,26 @@ const Map = (props: Props) => {
             fitBoundsOptions: { padding: basemap.padding },
             cooperativeGestures: true
         })
-        instance.on('style.load', () => applyMapStyleOverrides(
-            instance,
-            basemap.styleOverrides,
-            basemap.styleHideLayers
-        ))
+        instance.on('style.load', () => {
+            if (instance.getStyleUrl() !== HeatmapStyleUrl) {
+                applyMapStyleOverrides(instance, basemap.styleOverrides, basemap.styleHideLayers)
+            }
+        })
         setMap(instance)
 
         return () => {
             instance.remove()
         }
     }, [basemap])
+
+    useEffect(() => {
+        if (!map || !basemap) return
+
+        const styleUrl = heatmap ? HeatmapStyleUrl : basemap.styleUrl
+        if (map.getStyleUrl() !== styleUrl) {
+            map.setStyle(styleUrl, { diff: false })
+        }
+    }, [map, basemap, heatmap])
 
     useEffect(() => {
         if (!map || !selectedDataset) return
