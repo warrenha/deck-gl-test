@@ -10,12 +10,9 @@ type Props = {
     error: string | null
 }
 
-const DateFormatter = new Intl.DateTimeFormat('en-US', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-    year: 'numeric'
-})
+const DateFormatter = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+const DayOrdinal = new Intl.PluralRules('en-GB', { type: 'ordinal' })
+const DaySuffix = { one: 'st', two: 'nd', few: 'rd', other: 'th', zero: 'th', many: 'th' }
 const TimeFormatter = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
     hour12: false,
@@ -30,12 +27,16 @@ const CountFormatter = new Intl.NumberFormat('en', {
 
 const formatCount = (value: number): string => value >= 1_000 ? CountFormatter.format(value) : String(value)
 
+const formatDate = (date: Date): string => DateFormatter.formatToParts(date)
+    .map(({ type, value }) => type === 'day' ? value + DaySuffix[DayOrdinal.select(Number(value))] : value)
+    .join('')
+
 const formatPeriod = (info: DatasetInfo): string | null => {
     if (!info.startTime || !info.endTime) return null
     const start = new Date(info.startTime)
     const end = new Date(info.endTime)
 
-    return `Trips are from ${DateFormatter.format(start)}, ` +
+    return `Trips are from ${formatDate(start)}, ` +
         `${TimeFormatter.format(start)} – ${TimeFormatter.format(end)}`
 }
 
