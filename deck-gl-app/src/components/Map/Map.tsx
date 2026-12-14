@@ -103,7 +103,7 @@ const Map = (props: Props) => {
         link.append(image)
 
         const logo = { onAdd: () => link, onRemove: () => link.remove() }
-        map.addControl(logo, 'bottom-left')
+        map.addControl(logo, 'bottom-right')
 
         return () => {
             if (map.hasControl(logo)) map.removeControl(logo)
@@ -129,9 +129,7 @@ const Map = (props: Props) => {
                     loading={loading}
                     error={error}
                 />
-                {heatmap
-                    ? <div className="map-legend-overlay">AIS position report density</div>
-                    : <MapLegendOverlay items={datasetLegend} />}
+                {!heatmap && <MapLegendOverlay items={datasetLegend} />}
             </div>
             {map && (
                 <>
