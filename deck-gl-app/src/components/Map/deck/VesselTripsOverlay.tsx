@@ -36,6 +36,7 @@ const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
 
 const VesselTripsOverlay = (props: Props) => {
     const { map, voyages, playing, heatmap, trailLengthMultiplier } = props
+    const overlayRef = useRef<MapLibreOverlay | null>(null)
     const playingRef = useRef(playing)
 
     useEffect(() => {
@@ -44,17 +45,25 @@ const VesselTripsOverlay = (props: Props) => {
 
     useEffect(() => {
         const overlay = new MapLibreOverlay({ interleaved: false })
-        let animationFrame: number | undefined
+        map.addControl(overlay)
+        overlayRef.current = overlay
 
-        const cleanup = (): void => {
-            if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
+        return () => {
+            overlayRef.current = null
             if (map.hasControl(overlay)) map.removeControl(overlay)
         }
+    }, [map])
+
+    useEffect(() => {
+        const overlay = overlayRef.current
+        if (!overlay) return
 
         if (heatmap) {
-            overlay.setProps({ layers: voyages.length > 0 ? [createHeatmapLayer(voyages)] : [] })
-            map.addControl(overlay)
-            return cleanup
+            overlay.setProps({
+                layers: voyages.length > 0 ? [createHeatmapLayer(voyages)] : [],
+                getTooltip: undefined
+            })
+            return
         }
 
         const [start, end] = getTimeRange(voyages)
@@ -68,8 +77,7 @@ const VesselTripsOverlay = (props: Props) => {
             getTooltip: (info) => getTooltip(info, currentTime)
         })
         let previousFrameTime: number | undefined
-
-        map.addControl(overlay)
+        let animationFrame: number | undefined
 
         const animate = (time: number): void => {
             previousFrameTime ??= time
@@ -85,7 +93,9 @@ const VesselTripsOverlay = (props: Props) => {
 
         if (hasVoyages) animationFrame = requestAnimationFrame(animate)
 
-        return cleanup
+        return () => {
+            if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
+        }
     }, [heatmap, map, trailLengthMultiplier, voyages])
 
     return null
