@@ -3,7 +3,9 @@ import { useEffect, useRef } from 'react'
 
 import createHeatmapLayer from './createHeatmapLayer'
 import createLayer from './createLayer'
+import createStationaryLayer from './createStationaryLayer'
 import getTooltip from './getTooltip'
+import prepareReplayVoyages from './prepareReplayVoyages'
 import './VesselTripsOverlay.css'
 
 import type { Map as MapLibreMap } from 'maplibre-gl'
@@ -70,10 +72,15 @@ const VesselTripsOverlay = (props: Props) => {
         const hasVoyages = Number.isFinite(start) && Number.isFinite(end)
         const range = hasVoyages ? Math.max(end - start, 1) : 1
         const trailLength = BaseTrailLengthSeconds * trailLengthMultiplier
+        const { moving, stationary } = prepareReplayVoyages(voyages)
         let currentTime = start
+        const getLayers = () => [
+            createLayer(moving, currentTime, trailLength),
+            createStationaryLayer(stationary, currentTime)
+        ]
 
         overlay.setProps({
-            layers: hasVoyages ? [createLayer(voyages, start, trailLength)] : [],
+            layers: hasVoyages ? getLayers() : [],
             getTooltip: (info) => getTooltip(info, currentTime)
         })
         let previousFrameTime: number | undefined
@@ -86,7 +93,7 @@ const VesselTripsOverlay = (props: Props) => {
 
             if (playingRef.current) {
                 currentTime = start + ((currentTime - start) + elapsedSeconds * PlaybackRate) % range
-                overlay.setProps({ layers: [createLayer(voyages, currentTime, trailLength)] })
+                overlay.setProps({ layers: getLayers() })
             }
             animationFrame = requestAnimationFrame(animate)
         }

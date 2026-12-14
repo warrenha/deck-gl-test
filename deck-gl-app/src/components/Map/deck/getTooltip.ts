@@ -32,11 +32,12 @@ const getCurrentSpeed = (trip: VesselTrip, currentTime: number): number | null =
     return speed
 }
 
-const getTooltip = ({ object }: PickingInfo<VesselTrip>, currentTime: number) => {
+const getTooltip = ({ object }: PickingInfo<{ trip: VesselTrip }>, currentTime: number) => {
     if (!object) return null
 
-    const flag = getFlagCode(object.flag)
-    const name = escapeHtml(object.name ?? `MMSI ${object.mmsi}`)
+    const { trip } = object
+    const flag = getFlagCode(trip.flag)
+    const name = escapeHtml(trip.name ?? `MMSI ${trip.mmsi}`)
     const flagHtml = flag ? `
         <img
             class="vessel-tooltip__flag"
@@ -48,17 +49,16 @@ const getTooltip = ({ object }: PickingInfo<VesselTrip>, currentTime: number) =>
     ` : ''
     const fields: string[] = []
 
-    if (object.shipTypeDescription) {
-        //const code = object.shipType === null ? '' : ` (${object.shipType})`
-        fields.push(getFieldHtml('Type', `${object.shipTypeDescription}`))
-    } else if (object.shipType !== null) {
-        fields.push(getFieldHtml('Type code', String(object.shipType)))
+    if (trip.shipTypeDescription) {
+        fields.push(getFieldHtml('Type', trip.shipTypeDescription))
+    } else if (trip.shipType !== null) {
+        fields.push(getFieldHtml('Type code', String(trip.shipType)))
     }
 
-    if (object.shipTypeGroup) fields.push(getFieldHtml('Group', object.shipTypeGroup))
-    if (object.destination) fields.push(getFieldHtml('Destination', object.destination))
+    if (trip.shipTypeGroup) fields.push(getFieldHtml('Group', trip.shipTypeGroup))
+    if (trip.destination) fields.push(getFieldHtml('Destination', trip.destination))
 
-    const speed = getCurrentSpeed(object, currentTime)
+    const speed = getCurrentSpeed(trip, currentTime)
     if (speed !== null) fields.push(getFieldHtml('Speed', `${speed.toFixed(1)} kn`))
 
     return {

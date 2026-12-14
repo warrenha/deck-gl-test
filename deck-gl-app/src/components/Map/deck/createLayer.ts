@@ -1,28 +1,19 @@
 import { TripsLayer } from 'deck.gl'
 
-import type { VesselTrip } from '../../../types/VesselTrip'
+import getVesselColor from './getVesselColor'
 
-const DefaultColor: [number, number, number] = [128, 128, 128]
-
-const getColor = (trip: VesselTrip): [number, number, number] => {
-    const match = /^#([0-9A-Fa-f]{6})$/.exec(trip.color)
-
-    if (!match) return DefaultColor
-
-    const value = Number.parseInt(match[1]!, 16)
-    return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
-}
+import type { MovingTrack } from './prepareReplayVoyages'
 
 const createLayer = (
-  voyages: VesselTrip[],
-  currentTime: number,
-  trailLength: number
-) => new TripsLayer<VesselTrip>({
+    tracks: MovingTrack[],
+    currentTime: number,
+    trailLength: number
+) => new TripsLayer<MovingTrack>({
     id: 'vessel-voyages',
-    data: voyages,
-    getPath: (trip) => trip.waypoints.map((point) => point.coordinates),
-    getTimestamps: (trip) => trip.waypoints.map((point) => point.timestamp),
-    getColor,
+    data: tracks,
+    getPath: (track) => track.waypoints.map((point) => point.coordinates),
+    getTimestamps: (track) => track.waypoints.map((point) => point.timestamp),
+    getColor: (track) => getVesselColor(track.trip),
     currentTime,
     trailLength,
     fadeTrail: true,
