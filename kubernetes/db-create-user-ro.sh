@@ -40,6 +40,7 @@ END;
 GRANT USAGE ON SCHEMA ais TO "$ro_user";
 GRANT SELECT ON ais.ais_dataset, ais.vessel_voyage, ais.position_report TO "$ro_user";
 GRANT SELECT (mmsi, flag) ON ais.vessel TO "$ro_user";
+GRANT SELECT ON ais.mid_country, ais.vessel_type TO "$ro_user";
 SQL
 )
 

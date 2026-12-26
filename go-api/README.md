@@ -4,7 +4,9 @@
 
 `firstPositionAt` and `lastPositionAt` use the AIS observation time and are returned as RFC 3339 UTC timestamps, such as `2026-12-12T09:00:00Z`. The table shows them as `HH:mm` UTC. Both fields are omitted for a dataset with no position reports.
 
-- `cmd/api/main.go` contains the HTTP routes, PostgreSQL query, and JSON response.
+- `cmd/api/main.go` opens the database and starts the HTTP server.
+- `cmd/api/handlers.go` defines the HTTP routes and responses.
+- `cmd/api/database.go` configures the PostgreSQL pool and queries dataset statistics.
 - `go.mod` declares the Go module and pins the PostgreSQL driver.
 - `docker/go-api/Dockerfile` builds the service into a small runtime image.
 
