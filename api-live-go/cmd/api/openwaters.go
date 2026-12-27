@@ -54,10 +54,7 @@ func (c openWatersConfig) streamOnce(ctx context.Context, events chan<- []byte) 
 	conn.SetReadLimit(256 * 1024)
 	log.Print("Open Waters WebSocket connected")
 
-	subscription := struct {
-		Type string       `json:"type"`
-		BBox [][4]float64 `json:"bbox"`
-	}{Type: "subscribe", BBox: [][4]float64{c.bbox}}
+	subscription := aisSubscription{Type: "subscribe", BBox: [][4]float64{c.bbox}}
 	writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	err = wsjson.Write(writeCtx, conn, subscription)
 	cancel()
@@ -70,11 +67,7 @@ func (c openWatersConfig) streamOnce(ctx context.Context, events chan<- []byte) 
 		if err != nil {
 			return 0, err
 		}
-		var message struct {
-			Type  string `json:"type"`
-			Role  string `json:"role"`
-			Error string `json:"error"`
-		}
+		var message aisFrameHeader
 		if json.Unmarshal(frame, &message) != nil {
 			continue
 		}

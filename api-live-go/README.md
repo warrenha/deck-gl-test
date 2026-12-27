@@ -23,15 +23,19 @@ node -e 'const ws = new WebSocket("ws://127.0.0.1:8081/api/live/ws"); ws.onmessa
 
 The first client opens a shared subscription to live reports from Open Waters. The service logs the upstream handshake and first AIS report. When the last client leaves, the service closes the upstream socket and clears the vessel cache. It retries interruptions while there are clients. Run `go run ./cmd/api -sample` to use synthetic reports and a small sample lookup without PostgreSQL or Open Waters.
 
-Clients receive messages as new position reports arrive. Each message contains `vessels` and `positions`. The server sends at most one batch per client per second and skips ticks with no new positions.
+Clients receive messages as new position reports arrive. Each message contains `vessels`, `voyages`, and `positions`. The server sends at most one batch per client per second and skips ticks with no new positions.
 
-`vessels` is an object keyed by MMSI, with metadata for each vessel in the batch. The metadata contains the name, IMO, flag, ship type, group, description, destination, and color. The flag comes from `ais.mid_country`, and the type labels and color come from `ais.vessel_type` and `ais.vessel_color`. Vessels without a color match use `#808080`. Other unavailable metadata values appear as `null`.
+`vessels` is an object keyed by MMSI, with metadata for each vessel in the batch. Each record contains `mmsi`, name, IMO, flag, ship type, group, description, and color. The flag comes from `ais.mid_country`, and the type labels and color come from `ais.vessel_type` and `ais.vessel_color`. Vessels without a color match use `#808080`. Other unavailable metadata values appear as `null`.
 
-`positions` is an array with the latest position for each MMSI that reported during the batch. Each position contains `mmsi`, coordinates in longitude and latitude order, speed over ground, course over ground, and `observedAt`. Use `vessels[position.mmsi]` to get the metadata for that position. Static reports update the cached metadata for the vessel's next position batch.
+`voyages` is also keyed by MMSI. Each record contains `mmsi` and the latest reported `destination`, or `null` if unavailable.
+
+`positions` is an array with the latest position for each MMSI that reported during the batch. Each position contains `mmsi`, coordinates in longitude and latitude order, speed over ground, course over ground, and `observedAt`. Use `vessels[position.mmsi]` and `voyages[position.mmsi]` for its vessel and voyage details. Static AIS reports update those details for the vessel's next position batch.
 
 The service loads the lookups at startup and closes the database connection. Restart the service to pick up lookup changes.
 
 - `cmd/api/ais.go` decodes Class A position and static reports and merges them into vessel state.
+- `cmd/api/ais-message.go` defines the JSON exchanged with Open Waters.
+- `cmd/api/live-message.go` defines the JSON sent to connected clients.
 - `cmd/api/database.go` loads flags, vessel types, and colors from PostgreSQL.
 - `cmd/api/hub.go` tracks clients, controls the lifetime of the shared stream, and batches position updates.
 - `cmd/api/handlers.go` accepts WebSocket connections and writes batches.

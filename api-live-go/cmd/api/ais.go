@@ -8,46 +8,9 @@ import (
 
 const defaultVesselColor = "#808080"
 
-type aisEvent struct {
-	Type    string    `json:"type"`
-	MMSI    int       `json:"mmsi"`
-	Time    time.Time `json:"time"`
-	MsgType string    `json:"msg_type"`
-	Lat     *float64  `json:"lat"`
-	Lon     *float64  `json:"lon"`
-	Message struct {
-		Latitude    *float64 `json:"Latitude"`
-		Longitude   *float64 `json:"Longitude"`
-		Speed       *float64 `json:"Sog"`
-		Course      *float64 `json:"Cog"`
-		Name        string   `json:"Name"`
-		Destination string   `json:"Destination"`
-		ImoNumber   *int     `json:"ImoNumber"`
-		ShipType    *int     `json:"Type"`
-	} `json:"message"`
-}
-
-type vesselMetadata struct {
-	IMO                 *int    `json:"imo"`
-	Name                *string `json:"name"`
-	Flag                *string `json:"flag"`
-	ShipType            *int    `json:"shipType"`
-	ShipTypeGroup       *string `json:"shipTypeGroup"`
-	ShipTypeDescription *string `json:"shipTypeDescription"`
-	Destination         *string `json:"destination"`
-	Color               string  `json:"color"`
-}
-
-type vesselPosition struct {
-	MMSI                 int        `json:"mmsi"`
-	Coordinates          [2]float64 `json:"coordinates"`
-	SpeedOverGroundKnots *float64   `json:"speedOverGroundKnots"`
-	CourseOverGround     *float64   `json:"courseOverGround"`
-	ObservedAt           time.Time  `json:"observedAt"`
-}
-
 type vesselState struct {
-	metadata vesselMetadata
+	metadata vesselStatic
+	voyage   vesselVoyage
 	position vesselPosition
 	staticAt time.Time
 }
@@ -110,7 +73,7 @@ func (s *vesselState) apply(event aisEvent, types map[int]vesselType) bool {
 			metadata.Name = &name
 		}
 		if destination := strings.TrimSpace(message.Destination); destination != "" {
-			metadata.Destination = &destination
+			s.voyage.Destination = &destination
 		}
 		s.staticAt = event.Time
 	}

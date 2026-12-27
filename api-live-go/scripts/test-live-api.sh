@@ -3,6 +3,9 @@
 set -euo pipefail
 set -o noclobber
 
+scripts="$(dirname -- "${BASH_SOURCE[0]}")"
+echo "scripts: ${scripts}"
+
 output="out.$(date +%Y%m%d-%H%M).json"
 if [[ -e "$output" ]]; then
     echo "$output already exists." >&2
@@ -37,5 +40,5 @@ ws.onclose = ({code}) => {
 JS
 )
 
-printf '%s\n' "$capture" > "$output"
+printf '%s\n' "$capture" | $scripts/json-compact.sh > "$output"
 echo "Wrote $output"
