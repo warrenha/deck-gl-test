@@ -1,9 +1,9 @@
-package main
+package live
 
 import "time"
 
 // Vessel details from static AIS reports and database lookups.
-type vesselStatic struct {
+type VesselStatic struct {
 	MMSI                int     `json:"mmsi"`
 	IMO                 *int    `json:"imo"`
 	Name                *string `json:"name"`
@@ -15,13 +15,13 @@ type vesselStatic struct {
 }
 
 // The latest destination reported by a vessel.
-type vesselVoyage struct {
+type VesselVoyage struct {
 	MMSI        int     `json:"mmsi"`
 	Destination *string `json:"destination"`
 }
 
 // A timestamped position report with its vessel's MMSI.
-type vesselPosition struct {
+type VesselPosition struct {
 	MMSI                 int        `json:"mmsi"`
 	Coordinates          [2]float64 `json:"coordinates"`
 	SpeedOverGroundKnots *float64   `json:"speedOverGroundKnots"`
@@ -30,8 +30,8 @@ type vesselPosition struct {
 }
 
 // Positions and their vessel and voyage details in one WebSocket message.
-type liveBatch struct {
-	Vessels   map[int]vesselStatic `json:"vessels"`
-	Voyages   map[int]vesselVoyage `json:"voyages"`
-	Positions []vesselPosition     `json:"positions"`
+type Batch struct {
+	Vessels   map[int]VesselStatic `json:"vessels"`
+	Voyages   map[int]VesselVoyage `json:"voyages"`
+	Positions []VesselPosition     `json:"positions"`
 }

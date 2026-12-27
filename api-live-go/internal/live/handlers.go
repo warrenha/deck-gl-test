@@ -1,4 +1,4 @@
-package main
+package live
 
 import (
 	"context"
@@ -8,7 +8,8 @@ import (
 	"github.com/coder/websocket"
 )
 
-func (h *vesselHub) serveWebSocket(w http.ResponseWriter, r *http.Request) {
+// Upgrades an HTTP request and sends live batches until the client disconnects.
+func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return

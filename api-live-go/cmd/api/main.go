@@ -10,58 +10,64 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/warrenha/deck-gl-test/api-live-go/internal/live"
+	"github.com/warrenha/deck-gl-test/api-live-go/internal/lookups"
 )
 
 func main() {
-	sample := flag.Bool("sample", false, "serve synthetic AIS instead of connecting to Open Waters")
 	flag.Parse()
-	if err := run(*sample); err != nil {
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(sample bool) error {
+func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	source := streamSampleAIS
-	location := "sample AIS"
-	lookups := sampleVesselLookups
-	if !sample {
-		config, err := loadConfig()
-		if err != nil {
-			return err
-		}
-		loadCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		lookups, err = loadVesselLookups(loadCtx, config.databaseURL)
-		cancel()
-		if err != nil {
-			return err
-		}
-		log.Printf("Loaded %d flag codes and %d vessel types from PostgreSQL", len(lookups.countries), len(lookups.types))
-		source = config.openWaters.stream
-		location = config.openWaters.location
+	config, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	tables, err := loadLookupTables(ctx, config.databaseURL)
+	if err != nil {
+		return err
 	}
 
-	hub := newVesselHub(lookups)
+	hub := live.NewHub(tables)
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
-	go hub.run(ctx, ticker.C, source)
+	go hub.Run(ctx, ticker.C, config.openWaters.stream)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/live/ws", hub.serveWebSocket)
+	mux.Handle("GET /api/live/ws", hub)
 	server := &http.Server{
 		Addr:              "127.0.0.1:8081",
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	context.AfterFunc(ctx, func() { server.Close() })
-	log.Printf("go-live-api ready for %s at ws://%s/api/live/ws", location, server.Addr)
-	err := server.ListenAndServe()
+	log.Printf("go-live-api ready for %s at ws://%s/api/live/ws", config.openWaters.location, server.Addr)
+	err = server.ListenAndServe()
 	stop()
-	<-hub.done
+	<-hub.Done()
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}
 	return err
+}
+
+func loadLookupTables(
+	ctx context.Context,
+	databaseURL string,
+) (lookups.Tables, error) {
+	loadCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	tables, err := lookups.LoadFromPostgres(loadCtx, databaseURL)
+	if err != nil {
+		return lookups.Tables{}, err
+	}
+	log.Printf("Loaded %d flag codes and %d vessel types from PostgreSQL", len(tables.Countries), len(tables.Types))
+	return tables, nil
 }

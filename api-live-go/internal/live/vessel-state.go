@@ -1,35 +1,27 @@
-package main
+package live
 
 import (
-	"encoding/json"
 	"strings"
 	"time"
+
+	"github.com/warrenha/deck-gl-test/api-live-go/internal/ais"
+	"github.com/warrenha/deck-gl-test/api-live-go/internal/lookups"
 )
 
-const defaultVesselColor = "#808080"
-
 type vesselState struct {
-	metadata vesselStatic
-	voyage   vesselVoyage
-	position vesselPosition
+	metadata VesselStatic
+	voyage   VesselVoyage
+	position VesselPosition
 	staticAt time.Time
 }
 
-func decodeAIS(frame []byte) (aisEvent, bool) {
-	var event aisEvent
-	if err := json.Unmarshal(frame, &event); err != nil {
-		return event, false
-	}
-	if event.Type != "event" || event.MMSI < 100000000 || event.MMSI > 999999999 || event.Time.IsZero() {
-		return event, false
-	}
-	return event, event.MsgType == "PositionReport" || event.MsgType == "ShipStaticData"
-}
-
-func (s *vesselState) apply(event aisEvent, types map[int]vesselType) bool {
+func (s *vesselState) apply(
+	event ais.Event,
+	types map[int]lookups.VesselType,
+) bool {
 	message := event.Message
 	switch event.MsgType {
-	case "PositionReport":
+	case ais.PositionReport:
 		position := &s.position
 		lat, lon := event.Lat, event.Lon
 		if lat == nil {
@@ -49,7 +41,7 @@ func (s *vesselState) apply(event aisEvent, types map[int]vesselType) bool {
 		position.SpeedOverGroundKnots = aisNumber(message.Speed, 102.3)
 		position.CourseOverGround = aisNumber(message.Course, 360)
 		position.ObservedAt = event.Time.UTC()
-	case "ShipStaticData":
+	case ais.ShipStaticData:
 		if !event.Time.After(s.staticAt) {
 			return false
 		}
@@ -62,11 +54,11 @@ func (s *vesselState) apply(event aisEvent, types map[int]vesselType) bool {
 			metadata.ShipType = code
 			metadata.ShipTypeGroup = nil
 			metadata.ShipTypeDescription = nil
-			metadata.Color = defaultVesselColor
+			metadata.Color = lookups.DefaultVesselColor
 			if kind, ok := types[*code]; ok {
-				metadata.ShipTypeGroup = &kind.group
-				metadata.ShipTypeDescription = &kind.description
-				metadata.Color = kind.color
+				metadata.ShipTypeGroup = &kind.Group
+				metadata.ShipTypeDescription = &kind.Description
+				metadata.Color = kind.Color
 			}
 		}
 		if name := strings.TrimSpace(message.Name); name != "" {

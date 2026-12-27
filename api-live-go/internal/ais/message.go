@@ -1,26 +1,31 @@
-package main
+package ais
 
 import "time"
 
+const (
+	PositionReport = "PositionReport"
+	ShipStaticData = "ShipStaticData"
+)
+
 // Asks Open Waters for reports within the configured bounding box.
-type aisSubscription struct {
+type Subscription struct {
 	Type string       `json:"type"`
 	BBox [][4]float64 `json:"bbox"`
 }
 
 // Identifies incoming frames and carries welcome or error details.
-type aisFrameHeader struct {
+type FrameHeader struct {
 	Type  string `json:"type"` // "welcome" | "error" | "event"
 	Role  string `json:"role"` // "anonymous"
 	Error string `json:"error"`
 }
 
 // Contains the position or static vessel data from an AIS report.
-type aisEvent struct {
+type Event struct {
 	Type    string    `json:"type"`
 	MMSI    int       `json:"mmsi"`
 	Time    time.Time `json:"time"`
-	MsgType string    `json:"msg_type"`
+	MsgType string    `json:"msg_type"` // PositionReport | ShipStaticData
 	Lat     *float64  `json:"lat"`
 	Lon     *float64  `json:"lon"`
 	Message struct {

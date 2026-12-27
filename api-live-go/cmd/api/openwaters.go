@@ -11,6 +11,8 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+
+	"github.com/warrenha/deck-gl-test/api-live-go/internal/ais"
 )
 
 func (c openWatersConfig) stream(ctx context.Context, events chan<- []byte) {
@@ -54,7 +56,7 @@ func (c openWatersConfig) streamOnce(ctx context.Context, events chan<- []byte) 
 	conn.SetReadLimit(256 * 1024)
 	log.Print("Open Waters WebSocket connected")
 
-	subscription := aisSubscription{Type: "subscribe", BBox: [][4]float64{c.bbox}}
+	subscription := ais.Subscription{Type: "subscribe", BBox: [][4]float64{c.bbox}}
 	writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	err = wsjson.Write(writeCtx, conn, subscription)
 	cancel()
@@ -67,7 +69,7 @@ func (c openWatersConfig) streamOnce(ctx context.Context, events chan<- []byte) 
 		if err != nil {
 			return 0, err
 		}
-		var message aisFrameHeader
+		var message ais.FrameHeader
 		if json.Unmarshal(frame, &message) != nil {
 			continue
 		}

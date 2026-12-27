@@ -21,7 +21,7 @@ Connect from a second terminal with Node.js 22 or later. Run the same command in
 node -e 'const ws = new WebSocket("ws://127.0.0.1:8081/api/live/ws"); ws.onmessage = ({data}) => console.log(data)'
 ```
 
-The first client opens a shared subscription to live reports from Open Waters. The service logs the upstream handshake and first AIS report. When the last client leaves, the service closes the upstream socket and clears the vessel cache. It retries interruptions while there are clients. Run `go run ./cmd/api -sample` to use synthetic reports and a small sample lookup without PostgreSQL or Open Waters.
+The first client opens a shared subscription to live reports from Open Waters. The service logs the upstream handshake and first AIS report. When the last client leaves, the service closes the upstream socket and clears the vessel cache. It retries interruptions while there are clients.
 
 Clients receive messages as new position reports arrive. Each message contains `vessels`, `voyages`, and `positions`. The server sends at most one batch per client per second and skips ticks with no new positions.
 
@@ -33,11 +33,14 @@ Clients receive messages as new position reports arrive. Each message contains `
 
 The service loads the lookups at startup and closes the database connection. Restart the service to pick up lookup changes.
 
-- `cmd/api/ais.go` decodes Class A position and static reports and merges them into vessel state.
-- `cmd/api/ais-message.go` defines the JSON exchanged with Open Waters.
-- `cmd/api/live-message.go` defines the JSON sent to connected clients.
-- `cmd/api/database.go` loads flags, vessel types, and colors from PostgreSQL.
-- `cmd/api/hub.go` tracks clients, controls the lifetime of the shared stream, and batches position updates.
-- `cmd/api/handlers.go` accepts WebSocket connections and writes batches.
+- `internal/ais/message.go` defines the JSON exchanged with Open Waters.
+- `internal/ais/decode.go` decodes Open Waters frames and filters for Class A position and static reports.
+- `internal/live/message.go` defines the JSON sent to connected clients.
+- `internal/live/vessel-state.go` applies decoded reports to the API's vessel state.
+- `internal/live/vessel-cache.go` stores vessel state and builds batches of new positions.
+- `internal/live/hub.go` tracks clients, controls the shared stream, and broadcasts position batches.
+- `internal/live/handlers.go` accepts WebSocket connections and writes batches.
+- `cmd/api/main.go` loads configuration and starts the HTTP server.
+- `internal/lookups/lookups.go` defines the reference tables and resolves flags from MMSIs.
+- `internal/lookups/database.go` loads flags, vessel types, and colors from PostgreSQL.
 - `cmd/api/openwaters.go` subscribes to the configured area and reads upstream AIS frames.
-- `cmd/api/sample.go` supplies repeating synthetic reports, including a Class B report to demonstrate the filter.
