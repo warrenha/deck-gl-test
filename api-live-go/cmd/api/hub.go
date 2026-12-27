@@ -9,8 +9,8 @@ import (
 )
 
 type liveBatch struct {
-	Type    string       `json:"type"`
-	Vessels []liveVessel `json:"vessels"`
+	Vessels   map[int]vesselMetadata `json:"vessels"`
+	Positions []vesselPosition       `json:"positions"`
 }
 
 type liveClient struct {
@@ -90,9 +90,8 @@ func (h *vesselHub) run(ctx context.Context, ticks <-chan time.Time, source func
 			}
 			state, exists := vessels[event.MMSI]
 			if !exists {
-				state.vessel.MMSI = event.MMSI
-				state.vessel.Metadata.Flag = h.lookups.flagFromMMSI(event.MMSI)
-				state.vessel.Metadata.Color = defaultVesselColor
+				state.metadata.Flag = h.lookups.flagFromMMSI(event.MMSI)
+				state.metadata.Color = defaultVesselColor
 			}
 			if state.apply(event, h.lookups.types) {
 				vessels[event.MMSI] = state
@@ -111,9 +110,14 @@ func broadcast(clients map[*liveClient]struct{}, vessels map[int]vesselState, di
 	if len(dirty) == 0 {
 		return
 	}
-	batch := liveBatch{Type: "update", Vessels: make([]liveVessel, 0, len(dirty))}
+	batch := liveBatch{
+		Vessels:   make(map[int]vesselMetadata, len(dirty)),
+		Positions: make([]vesselPosition, 0, len(dirty)),
+	}
 	for _, id := range slices.Sorted(maps.Keys(dirty)) {
-		batch.Vessels = append(batch.Vessels, vessels[id].vessel)
+		state := vessels[id]
+		batch.Vessels[id] = state.metadata
+		batch.Positions = append(batch.Positions, state.position)
 	}
 	// The batch consists of JSON primitives and validated timestamps.
 	payload, _ := json.Marshal(batch)

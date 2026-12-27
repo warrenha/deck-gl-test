@@ -27,12 +27,6 @@ type aisEvent struct {
 	} `json:"message"`
 }
 
-type liveVessel struct {
-	MMSI     int            `json:"mmsi"`
-	Metadata vesselMetadata `json:"metadata"`
-	Position vesselPosition `json:"position"`
-}
-
 type vesselMetadata struct {
 	IMO                 *int    `json:"imo"`
 	Name                *string `json:"name"`
@@ -45,6 +39,7 @@ type vesselMetadata struct {
 }
 
 type vesselPosition struct {
+	MMSI                 int        `json:"mmsi"`
 	Coordinates          [2]float64 `json:"coordinates"`
 	SpeedOverGroundKnots *float64   `json:"speedOverGroundKnots"`
 	CourseOverGround     *float64   `json:"courseOverGround"`
@@ -52,7 +47,8 @@ type vesselPosition struct {
 }
 
 type vesselState struct {
-	vessel   liveVessel
+	metadata vesselMetadata
+	position vesselPosition
 	staticAt time.Time
 }
 
@@ -71,7 +67,7 @@ func (s *vesselState) apply(event aisEvent, types map[int]vesselType) bool {
 	message := event.Message
 	switch event.MsgType {
 	case "PositionReport":
-		position := &s.vessel.Position
+		position := &s.position
 		lat, lon := event.Lat, event.Lon
 		if lat == nil {
 			lat = message.Latitude
@@ -85,6 +81,7 @@ func (s *vesselState) apply(event aisEvent, types map[int]vesselType) bool {
 		if !event.Time.After(position.ObservedAt) {
 			return false
 		}
+		position.MMSI = event.MMSI
 		position.Coordinates = [2]float64{*lon, *lat}
 		position.SpeedOverGroundKnots = aisNumber(message.Speed, 102.3)
 		position.CourseOverGround = aisNumber(message.Course, 360)
@@ -93,7 +90,7 @@ func (s *vesselState) apply(event aisEvent, types map[int]vesselType) bool {
 		if !event.Time.After(s.staticAt) {
 			return false
 		}
-		metadata := &s.vessel.Metadata
+		metadata := &s.metadata
 		// An unavailable IMO does not prevent the other static fields from updating.
 		if message.ImoNumber != nil && *message.ImoNumber > 0 && *message.ImoNumber <= 9_999_999 {
 			metadata.IMO = message.ImoNumber
