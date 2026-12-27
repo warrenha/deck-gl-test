@@ -3,6 +3,7 @@ package live
 import (
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/warrenha/deck-gl-test/api-live-go/internal/ais"
 	"github.com/warrenha/deck-gl-test/api-live-go/internal/lookups"
@@ -57,7 +58,9 @@ func (c *vesselCache) takeBatch() (Batch, bool) {
 		state := c.vessels[mmsi]
 		batch.Vessels[mmsi] = state.metadata
 		batch.Voyages[mmsi] = state.voyage
-		batch.Positions = append(batch.Positions, state.position)
+		position := state.position
+		position.ObservedAt = position.ObservedAt.Truncate(time.Millisecond)
+		batch.Positions = append(batch.Positions, position)
 	}
 	clear(c.dirty)
 	return batch, true
