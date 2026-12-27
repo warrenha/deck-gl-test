@@ -14,7 +14,7 @@ To run locally with Go 1.26 and a working PostgreSQL connection, set `DATABASE_U
 
 ```bash
 export DATABASE_URL='postgresql://web:YOUR_PASSWORD@127.0.0.1:5434/vessel_gis'
-cd go-api
+cd api-go
 go run ./cmd/api
 ```
 

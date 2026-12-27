@@ -1,4 +1,4 @@
-module github.com/warrenha/deck-gl-test/go-live-api
+module github.com/warrenha/deck-gl-test/api-live-go
 
 go 1.26.0
 

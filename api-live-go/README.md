@@ -3,7 +3,7 @@
 The live API serves Class A AIS data from Open Waters at `ws://127.0.0.1:8081/api/live/ws`.
 
 ```sh
-cd go-live-api
+cd api-live-go
 cp -n .env.example .env
 ```
 

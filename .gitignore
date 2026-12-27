@@ -7,7 +7,7 @@ docker/.env
 deck-gl-api/.env
 deck-gl-app/.env
 ais-websocket-db-tool/.env
-go-live-api/.env
+api-live-go/.env
 ais-encounter-tool/.env
 kubernetes/postgres.env
 
