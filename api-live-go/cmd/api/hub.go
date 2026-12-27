@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"iter"
 	"maps"
 	"slices"
 	"time"
@@ -15,8 +14,7 @@ type liveBatch struct {
 }
 
 type liveClient struct {
-	out           chan []byte
-	needsSnapshot bool
+	out chan []byte
 }
 
 type vesselHub struct {
@@ -60,7 +58,7 @@ func (h *vesselHub) run(ctx context.Context, ticks <-chan time.Time, source func
 		if len(clients) == 0 && stopSource != nil {
 			stopSource()
 			stopSource = nil
-			// A new viewer gets its own snapshot. Discard the old session's queued frames.
+			// Discard queued frames and vessel state for the ended session.
 			events = nil
 			clear(vessels)
 			clear(dirty)
@@ -98,7 +96,7 @@ func (h *vesselHub) run(ctx context.Context, ticks <-chan time.Time, source func
 			}
 			if state.apply(event, h.lookups.types) {
 				vessels[event.MMSI] = state
-				if !state.vessel.Position.ObservedAt.IsZero() {
+				if event.MsgType == "PositionReport" {
 					dirty[event.MMSI] = struct{}{}
 				}
 			}
@@ -110,44 +108,23 @@ func (h *vesselHub) run(ctx context.Context, ticks <-chan time.Time, source func
 }
 
 func broadcast(clients map[*liveClient]struct{}, vessels map[int]vesselState, dirty map[int]struct{}) {
-	var snapshot, update []byte
-	for client := range clients {
-		var payload []byte
-		switch {
-		case client.needsSnapshot:
-			if snapshot == nil {
-				snapshot = encodeBatch("snapshot", vessels, maps.Keys(vessels))
-			}
-			payload = snapshot
-		case len(dirty) > 0:
-			if update == nil {
-				update = encodeBatch("update", vessels, maps.Keys(dirty))
-			}
-			payload = update
-		default:
-			continue
-		}
+	if len(dirty) == 0 {
+		return
+	}
+	batch := liveBatch{Type: "update", Vessels: make([]liveVessel, 0, len(dirty))}
+	for _, id := range slices.Sorted(maps.Keys(dirty)) {
+		batch.Vessels = append(batch.Vessels, vessels[id].vessel)
+	}
+	// The batch consists of JSON primitives and validated timestamps.
+	payload, _ := json.Marshal(batch)
 
+	for client := range clients {
 		select {
 		case client.out <- payload:
-			client.needsSnapshot = false
 		default:
-			// A reconnect gives a slow client a fresh snapshot.
+			// A slow client can reconnect and resume receiving live reports.
 			delete(clients, client)
 			close(client.out)
 		}
 	}
-}
-
-func encodeBatch(kind string, vessels map[int]vesselState, ids iter.Seq[int]) []byte {
-	batch := liveBatch{Type: kind, Vessels: []liveVessel{}}
-	for _, id := range slices.Sorted(ids) {
-		v := vessels[id].vessel
-		if !v.Position.ObservedAt.IsZero() {
-			batch.Vessels = append(batch.Vessels, v)
-		}
-	}
-	// The batch consists of JSON primitives and validated timestamps.
-	payload, _ := json.Marshal(batch)
-	return payload
 }

@@ -19,7 +19,7 @@ func (h *vesselHub) serveWebSocket(w http.ResponseWriter, r *http.Request) {
 	// ping and close frames and cancels this context when the socket closes.
 	ctx := conn.CloseRead(context.Background())
 
-	client := &liveClient{out: make(chan []byte, 1), needsSnapshot: true}
+	client := &liveClient{out: make(chan []byte, 1)}
 	select {
 	case h.join <- client:
 	case <-h.done:

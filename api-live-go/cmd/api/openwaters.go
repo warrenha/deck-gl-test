@@ -55,10 +55,9 @@ func (c openWatersConfig) streamOnce(ctx context.Context, events chan<- []byte) 
 	log.Print("Open Waters WebSocket connected")
 
 	subscription := struct {
-		Type     string       `json:"type"`
-		BBox     [][4]float64 `json:"bbox"`
-		Snapshot bool         `json:"snapshot"`
-	}{Type: "subscribe", BBox: [][4]float64{c.bbox}, Snapshot: true}
+		Type string       `json:"type"`
+		BBox [][4]float64 `json:"bbox"`
+	}{Type: "subscribe", BBox: [][4]float64{c.bbox}}
 	writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	err = wsjson.Write(writeCtx, conn, subscription)
 	cancel()
