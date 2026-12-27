@@ -29,7 +29,7 @@ Clients receive messages as new position reports arrive. Each message contains `
 
 `voyages` is also keyed by MMSI. Each record contains `mmsi` and the latest reported `destination`, or `null` if unavailable.
 
-`positions` is an array with the latest position for each MMSI that reported during the batch. Each position contains `mmsi`, coordinates in longitude and latitude order, speed over ground, course over ground, and `observedAt` in UTC with up to millisecond precision. Use `vessels[position.mmsi]` and `voyages[position.mmsi]` for its vessel and voyage details. Static AIS reports update those details for the vessel's next position batch.
+`positions` is an array with the latest position for each MMSI that reported during the batch. Each position contains `mmsi`, coordinates in longitude and latitude order, speed over ground, course over ground, and `observedAt`. Coordinates are rounded to six decimal places, and `observedAt` is in UTC with up to millisecond precision. Use `vessels[position.mmsi]` and `voyages[position.mmsi]` for its vessel and voyage details. Static AIS reports update those details for the vessel's next position batch.
 
 The service loads the lookups at startup and closes the database connection. Restart the service to pick up lookup changes.
 

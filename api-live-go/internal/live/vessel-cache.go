@@ -2,6 +2,7 @@ package live
 
 import (
 	"maps"
+	"math"
 	"slices"
 	"time"
 
@@ -46,6 +47,7 @@ func (c *vesselCache) applyEvent(
 
 // Builds a batch from pending positions and clears the pending set.
 func (c *vesselCache) takeBatch() (Batch, bool) {
+	const coordinateScale = 1e6
 	if len(c.dirty) == 0 {
 		return Batch{}, false
 	}
@@ -59,6 +61,9 @@ func (c *vesselCache) takeBatch() (Batch, bool) {
 		batch.Vessels[mmsi] = state.metadata
 		batch.Voyages[mmsi] = state.voyage
 		position := state.position
+		for i, coordinate := range position.Coordinates {
+			position.Coordinates[i] = math.Round(coordinate*coordinateScale) / coordinateScale
+		}
 		position.ObservedAt = position.ObservedAt.Truncate(time.Millisecond)
 		batch.Positions = append(batch.Positions, position)
 	}
