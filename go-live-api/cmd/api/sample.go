@@ -10,8 +10,8 @@ import (
 var sampleVesselLookups = vesselLookups{
 	countries: map[int]string{563: "SG"},
 	types: map[int]vesselType{
-		52: {group: "Towing & pilot", description: "Tugs"},
-		70: {group: "Cargo", description: "Cargo ships, all ships of this type"},
+		52: {group: "Towing & pilot", description: "Tugs", color: "#EAB308"},
+		70: {group: "Cargo", description: "Cargo ships, all ships of this type", color: "#2563EB"},
 	},
 }
 

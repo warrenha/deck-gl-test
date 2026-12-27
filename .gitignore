@@ -10,3 +10,8 @@ ais-websocket-db-tool/.env
 go-live-api/.env
 ais-encounter-tool/.env
 kubernetes/postgres.env
+
+# Additional
+logs
+*.log
+*.out

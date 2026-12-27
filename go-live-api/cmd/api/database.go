@@ -11,6 +11,7 @@ import (
 type vesselType struct {
 	group       string
 	description string
+	color       string
 }
 
 type vesselLookups struct {
@@ -50,18 +51,22 @@ func queryVesselLookups(ctx context.Context, conn *pgx.Conn) (vesselLookups, err
 		return vesselLookups{}, fmt.Errorf("load ais.mid_country: %w", err)
 	}
 
-	rows, err = conn.Query(ctx, `SELECT code, group_name, description FROM ais.vessel_type`)
+	rows, err = conn.Query(ctx, `
+		SELECT t.code, t.group_name, t.description, COALESCE(c.color, $1)
+		FROM ais.vessel_type AS t
+		LEFT JOIN ais.vessel_color AS c ON c.group_name = t.group_name
+	`, defaultVesselColor)
 	if err != nil {
-		return vesselLookups{}, fmt.Errorf("load ais.vessel_type: %w", err)
+		return vesselLookups{}, fmt.Errorf("load vessel types and colors: %w", err)
 	}
 	var code int
 	var kind vesselType
-	_, err = pgx.ForEachRow(rows, []any{&code, &kind.group, &kind.description}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&code, &kind.group, &kind.description, &kind.color}, func() error {
 		lookups.types[code] = kind
 		return nil
 	})
 	if err != nil {
-		return vesselLookups{}, fmt.Errorf("load ais.vessel_type: %w", err)
+		return vesselLookups{}, fmt.Errorf("load vessel types and colors: %w", err)
 	}
 	return lookups, nil
 }

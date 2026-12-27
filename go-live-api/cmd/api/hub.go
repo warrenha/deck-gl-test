@@ -93,11 +93,12 @@ func (h *vesselHub) run(ctx context.Context, ticks <-chan time.Time, source func
 			state, exists := vessels[event.MMSI]
 			if !exists {
 				state.vessel.MMSI = event.MMSI
-				state.vessel.Flag = h.lookups.flagFromMMSI(event.MMSI)
+				state.vessel.Metadata.Flag = h.lookups.flagFromMMSI(event.MMSI)
+				state.vessel.Metadata.Color = defaultVesselColor
 			}
 			if state.apply(event, h.lookups.types) {
 				vessels[event.MMSI] = state
-				if !state.vessel.ObservedAt.IsZero() {
+				if !state.vessel.Position.ObservedAt.IsZero() {
 					dirty[event.MMSI] = struct{}{}
 				}
 			}
@@ -142,7 +143,7 @@ func encodeBatch(kind string, vessels map[int]vesselState, ids iter.Seq[int]) []
 	batch := liveBatch{Type: kind, Vessels: []liveVessel{}}
 	for _, id := range slices.Sorted(ids) {
 		v := vessels[id].vessel
-		if !v.ObservedAt.IsZero() {
+		if !v.Position.ObservedAt.IsZero() {
 			batch.Vessels = append(batch.Vessels, v)
 		}
 	}

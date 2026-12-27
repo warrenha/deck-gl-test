@@ -7,7 +7,7 @@ cd go-live-api
 cp -n .env.example .env
 ```
 
-Set `DATABASE_URL` in `.env` to your read-only PostgreSQL connection URL. The example URL uses `webro` through the local port-forward on `5434`. You can also export standard PostgreSQL `PG*` variables. The role needs `USAGE` on the `ais` schema and `SELECT` on `ais.mid_country` and `ais.vessel_type`. For k3s, `kubernetes/db-create-user-ro.sh` includes those grants.
+Set `DATABASE_URL` in `.env` to your read-only PostgreSQL connection URL. The example URL uses `webro` through the local port-forward on `5434`. You can also export standard PostgreSQL `PG*` variables. The role needs `USAGE` on the `ais` schema and `SELECT` on `ais.mid_country`, `ais.vessel_type`, and `ais.vessel_color`. For k3s, `kubernetes/db-create-user-ro.sh` includes those grants.
 
 ```sh
 go run ./cmd/api
@@ -25,10 +25,14 @@ The first client opens a shared upstream subscription and requests a snapshot fr
 
 The first message is a `snapshot` with the vessels that have a position. An `update` contains vessels that changed since the previous tick. Both messages have a `type` and a `vessels` array. The server sends at most one batch per client per second. Within that batch each MMSI appears once, with the latest position and available vessel details.
 
-Each vessel includes an `imo` field, which is `null` until a static AIS report supplies a number. The `flag` field is derived from the MMSI and `ais.mid_country`. A static AIS report supplies `shipType`, and `ais.vessel_type` supplies `shipTypeGroup` and `shipTypeDescription`. Unavailable values appear as `null`. The service loads both lookup tables at startup and closes the database connection. Restart the service to pick up lookup changes.
+Each vessel record has a top-level `mmsi` and two objects. `metadata` contains the name, IMO, flag, ship type, group, description, destination, and color. The flag comes from `ais.mid_country`, and the type labels and color come from `ais.vessel_type` and `ais.vessel_color`. Vessels without a color match use `#808080`. Other unavailable metadata values appear as `null`.
+
+`position` contains coordinates in longitude and latitude order, speed over ground, course over ground, and `observedAt`. Snapshots and updates include both objects. A metadata update carries the last known position with its original timestamp. Append a point to a vessel's trail only when `position.observedAt` advances.
+
+The service loads the lookups at startup and closes the database connection. Restart the service to pick up lookup changes.
 
 - `cmd/api/ais.go` decodes Class A position and static reports and merges them into vessel state.
-- `cmd/api/database.go` loads the flag and vessel type lookup tables from PostgreSQL.
+- `cmd/api/database.go` loads flags, vessel types, and colors from PostgreSQL.
 - `cmd/api/hub.go` tracks clients, controls the lifetime of the shared stream, and builds snapshots and updates.
 - `cmd/api/handlers.go` accepts WebSocket connections and writes batches.
 - `cmd/api/openwaters.go` subscribes to the configured area and reads upstream AIS frames.
