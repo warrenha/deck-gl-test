@@ -53,6 +53,10 @@ The frontend continuously replays the voyages as animated deck.gl tracks whose t
 use Vite's `/api` proxy by default. Copy `deck-gl-app/.env.example` to `deck-gl-app/.env` and set `VITE_API_URL` when the API
 runs on another host.
 
+To try the Live data source in Vite, start the [Go live API](api-live-go/README.md) on the same machine with
+`./api-live-go/scripts/run-live-api.sh`. Open the app through `pnpm dev:app` and select **Live**. The map opens on
+the English Channel with the connection status.
+
 The active basemap, initial bounds, padding, MapLibre paint/layout overrides, and hidden layer IDs are stored in
 `app.basemap`. Apply migration `007_create_basemap.sql`, followed by `010_add_basemap_hide_layers.sql`, before starting this
 version of the API. Migration 010 moves simple `visibility: none` overrides into `style_hide_layers` automatically.

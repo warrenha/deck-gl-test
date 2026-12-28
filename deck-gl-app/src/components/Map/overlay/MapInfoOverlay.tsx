@@ -8,6 +8,7 @@ type Props = {
     info: DatasetInfo | null
     loading: boolean
     error: string | null
+    liveStatus?: string
 }
 
 const DateFormatter = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
@@ -41,17 +42,23 @@ const formatPeriod = (info: DatasetInfo): string | null => {
 }
 
 const MapInfoOverlay = (props: Props) => {
-    const { dataset, info, loading, error } = props
+    const { dataset, info, loading, error, liveStatus } = props
     const period = info ? formatPeriod(info) : null
 
     return (
-        <section className="map-info-overlay" aria-label="AIS dataset information">
-            <h1>{dataset?.locationName ?? 'AIS vessel trips'}</h1>
-            {loading && <p className="loading-message">Loading voyage data…</p>}
-            {error && <p className="map-info-overlay__error">{error}</p>}
-            {!loading && !error && period && <p>{period}</p>}
-            {!loading && !error && dataset && !period && <p>No voyage reports are available for this dataset.</p>}
-            {!loading && !error && !dataset && <p>No AIS datasets are available.</p>}
+        <section className="map-info-overlay" aria-label={liveStatus ? 'Live AIS information' : 'AIS dataset information'}>
+            <h1>{liveStatus ? 'English Channel' : dataset?.locationName ?? 'AIS vessel trips'}</h1>
+            {liveStatus ? <p role="status">{liveStatus}</p> : (
+                <>
+                    {loading && <p className="loading-message">Loading voyage data…</p>}
+                    {error && <p className="map-info-overlay__error">{error}</p>}
+                    {!loading && !error && period && <p>{period}</p>}
+                    {!loading && !error && dataset && !period && (
+                        <p>No voyage reports are available for this dataset.</p>
+                    )}
+                    {!loading && !error && !dataset && <p>No AIS datasets are available.</p>}
+                </>
+            )}
             <p>
                 Data source:{' '}
                 <a href="https://openwaters.io/ais/" target="_blank" rel="noreferrer">Open Waters AIS</a>

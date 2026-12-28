@@ -11,6 +11,7 @@ import VesselTripsOverlay from './deck/VesselTripsOverlay'
 import MapInfoOverlay from './overlay/MapInfoOverlay'
 import MapLegendOverlay from './overlay/MapLegendOverlay'
 
+import { useLiveFeed } from '../../hooks/useLiveFeed'
 import './Map.css'
 import { applyMapStyleOverrides } from './mapStyle'
 import { useBasemap } from './useBasemap'
@@ -24,21 +25,25 @@ type Props = {
     datasetsLoading: boolean
     datasetsError: string | null
     heatmap: boolean
+    live: boolean
 }
 
 const HeatmapStyleUrl = 'https://styles.maptoolkit.org/dark.json'
+const LiveBounds: Dataset['bounds'] = [-2, 49.2, 3.6, 52.2]
 const MaptoolkitLogoUrl = 'https://docs.maptoolkit.org/images/maptoolkit-attribution.png'
 
 setWorkerUrl(workerUrl)
 
 const Map = (props: Props) => {
-    const { datasets, datasetId, datasetsLoading, datasetsError, heatmap } = props
+    const { datasets, datasetId, datasetsLoading, datasetsError, heatmap, live } = props
     const container = useRef<HTMLDivElement>(null)
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const [playing, setPlaying] = useState(true)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()
+    const liveStatus = useLiveFeed(live)
     const voyageState = useVoyages(datasetId)
     const selectedDataset = datasets.find((d) => d.id === datasetId) ?? null
+    const viewBounds = live ? LiveBounds : selectedDataset?.viewBounds ?? selectedDataset?.bounds
     const voyagesLoaded = voyageState.dataset?.id === datasetId
     const voyages = voyagesLoaded ? voyageState.voyages : []
     const datasetInfo = voyagesLoaded ? voyageState.datasetInfo : null
@@ -112,10 +117,10 @@ const Map = (props: Props) => {
     }, [map, heatmap])
 
     useEffect(() => {
-        if (!map || !selectedDataset) return
+        if (!map || !viewBounds) return
 
-        map.fitBounds(selectedDataset.viewBounds ?? selectedDataset.bounds, { padding: 0 })
-    }, [map, selectedDataset])
+        map.fitBounds(viewBounds, { padding: 0 })
+    }, [map, viewBounds])
 
     return (
         <>
@@ -128,8 +133,9 @@ const Map = (props: Props) => {
                     info={datasetInfo}
                     loading={loading}
                     error={error}
+                    liveStatus={liveStatus}
                 />
-                {!heatmap && <MapLegendOverlay items={datasetLegend} />}
+                {!live && !heatmap && <MapLegendOverlay items={datasetLegend} />}
             </div>
             {map && (
                 <>
@@ -141,7 +147,12 @@ const Map = (props: Props) => {
                         heatmap={heatmap}
                         trailLengthMultiplier={selectedDataset?.trailLengthMultiplier ?? 1}
                     />
-                    <MapControls map={map} playing={playing} showPlayback={!heatmap} onPlayingChange={setPlaying} />
+                    <MapControls
+                        map={map}
+                        playing={playing}
+                        showPlayback={!live && !heatmap}
+                        onPlayingChange={setPlaying}
+                    />
                 </>
             )}
             <VesselFlagChart datasetId={datasetId} />
