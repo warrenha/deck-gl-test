@@ -2,8 +2,8 @@ import type { VesselTrip } from '../../../types/VesselTrip'
 
 const DefaultColor: [number, number, number] = [128, 128, 128]
 
-const getVesselColor = (trip: VesselTrip): [number, number, number] => {
-    const match = /^#([0-9A-Fa-f]{6})$/.exec(trip.color)
+const getVesselColor = (v: Pick<VesselTrip, 'color'>): [number, number, number] => {
+    const match = /^#([0-9A-Fa-f]{6})$/.exec(v.color)
 
     if (!match) return DefaultColor
 

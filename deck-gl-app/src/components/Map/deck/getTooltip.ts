@@ -1,6 +1,10 @@
 import type { PickingInfo } from 'deck.gl'
 import type { VesselTrip } from '../../../types/VesselTrip'
 
+type VesselDetails = Pick<
+    VesselTrip, 'mmsi' | 'flag' | 'name' | 'shipType' | 'shipTypeDescription' | 'shipTypeGroup' | 'destination'
+>
+
 const escapeHtml = (value: string): string => value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -21,6 +25,10 @@ const getFlagCode = (code: string | null): string => {
     return code.toLowerCase()
 }
 
+const ReportTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC'
+})
+
 const getCurrentSpeed = (trip: VesselTrip, currentTime: number): number | null => {
     let speed: number | null = null
 
@@ -32,12 +40,9 @@ const getCurrentSpeed = (trip: VesselTrip, currentTime: number): number | null =
     return speed
 }
 
-const getTooltip = ({ object }: PickingInfo<{ trip: VesselTrip }>, currentTime: number) => {
-    if (!object) return null
-
-    const { trip } = object
-    const flag = getFlagCode(trip.flag)
-    const name = escapeHtml(trip.name ?? `MMSI ${trip.mmsi}`)
+export const getVesselTooltip = (vessel: VesselDetails, speed: number | null, observedAt?: string) => {
+    const flag = getFlagCode(vessel.flag)
+    const name = escapeHtml(vessel.name ?? `MMSI ${vessel.mmsi}`)
     const flagHtml = flag ? `
         <img
             class="vessel-tooltip__flag"
@@ -49,17 +54,16 @@ const getTooltip = ({ object }: PickingInfo<{ trip: VesselTrip }>, currentTime: 
     ` : ''
     const fields: string[] = []
 
-    if (trip.shipTypeDescription) {
-        fields.push(getFieldHtml('Type', trip.shipTypeDescription))
-    } else if (trip.shipType !== null) {
-        fields.push(getFieldHtml('Type code', String(trip.shipType)))
+    if (vessel.shipTypeDescription) {
+        fields.push(getFieldHtml('Type', vessel.shipTypeDescription))
+    } else if (vessel.shipType !== null) {
+        fields.push(getFieldHtml('Type code', String(vessel.shipType)))
     }
 
-    if (trip.shipTypeGroup) fields.push(getFieldHtml('Group', trip.shipTypeGroup))
-    if (trip.destination) fields.push(getFieldHtml('Destination', trip.destination))
-
-    const speed = getCurrentSpeed(trip, currentTime)
+    if (vessel.shipTypeGroup) fields.push(getFieldHtml('Group', vessel.shipTypeGroup))
+    if (vessel.destination) fields.push(getFieldHtml('Destination', vessel.destination))
     if (speed !== null) fields.push(getFieldHtml('Speed', `${speed.toFixed(1)} kn`))
+    if (observedAt) fields.push(getFieldHtml('Last report', `${ReportTimeFormatter.format(new Date(observedAt))} UTC`))
 
     return {
         html: `
@@ -75,5 +79,8 @@ const getTooltip = ({ object }: PickingInfo<{ trip: VesselTrip }>, currentTime: 
         `
     }
 }
+
+const getTooltip = ({ object }: PickingInfo<{ trip: VesselTrip }>, currentTime: number) =>
+    object ? getVesselTooltip(object.trip, getCurrentSpeed(object.trip, currentTime)) : null
 
 export default getTooltip

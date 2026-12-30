@@ -1,7 +1,7 @@
 import { ScatterplotLayer } from 'deck.gl'
 
+import { StationaryReportMaxAge } from '../../../vesselMovement'
 import getVesselColor from './getVesselColor'
-import { StationaryReportMaxAge } from './prepareReplayVoyages'
 
 import type { VesselTrip, VesselWaypoint } from '../../../types/VesselTrip'
 import type { StationaryTrack } from './prepareReplayVoyages'

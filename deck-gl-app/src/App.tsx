@@ -28,6 +28,7 @@ const App = (): ReactElement => {
     const stats = useDatasetStats()
     const live = sourceId === LiveSourceId
     const datasetId = live ? null : sourceId
+    const showHeatmap = !live && heatmap
 
     useEffect(() => {
         const defaultId = datasets.find((d) => d.isDefault)?.id ?? datasets[0]?.id ?? null
@@ -51,27 +52,25 @@ const App = (): ReactElement => {
                         liveSourceId={LiveSourceId}
                         onSourceChange={setSourceId}
                     />
-                    {!live && (
-                        <fieldset className="map-view-select">
-                            <legend>Map view</legend>
-                            <div className="map-view-select__options">
-                                <label>
-                                    <input
-                                        type="radio" name="map-view" value="trips"
-                                        checked={!heatmap} onChange={() => setHeatmap(false)}
-                                    />
-                                    <span>Trips</span>
-                                </label>
-                                <label>
-                                    <input
-                                        type="radio" name="map-view" value="heatmap"
-                                        checked={heatmap} onChange={() => setHeatmap(true)}
-                                    />
-                                    <span>Heatmap</span>
-                                </label>
-                            </div>
-                        </fieldset>
-                    )}
+                    <fieldset className="map-view-select">
+                        <legend>Map view</legend>
+                        <div className="map-view-select__options">
+                            <label>
+                                <input
+                                    type="radio" name="map-view" value="trips"
+                                    checked={!showHeatmap} onChange={() => setHeatmap(false)}
+                                />
+                                <span>Trips</span>
+                            </label>
+                            <label>
+                                <input
+                                    type="radio" name="map-view" value="heatmap"
+                                    checked={showHeatmap} disabled={live} onChange={() => setHeatmap(true)}
+                                />
+                                <span>Heatmap</span>
+                            </label>
+                        </div>
+                    </fieldset>
                 </div>
             </header>
             <Map
@@ -79,7 +78,7 @@ const App = (): ReactElement => {
                 datasetId={datasetId}
                 datasetsLoading={loading}
                 datasetsError={error}
-                heatmap={!live && heatmap}
+                heatmap={showHeatmap}
                 live={live}
             />
             <section className="dataset-stats" aria-labelledby="dataset-stats-title">

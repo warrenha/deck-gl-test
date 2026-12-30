@@ -26,12 +26,4 @@
     font: inherit;
     padding: 6px 32px 6px 8px;
     max-width: min(15rem, 100%);
-    width: 9rem;
-}
-
-@supports (field-sizing: content) {
-    .dataset-select select {
-        field-sizing: content;
-        width: auto;
-    }
 }

@@ -10,10 +10,11 @@ import (
 	"github.com/warrenha/deck-gl-test/api-live-go/internal/lookups"
 )
 
-// Holds the latest vessel state and the MMSIs with positions ready to send.
+// Holds vessel state, pending positions, and recent completed batches.
 type vesselCache struct {
 	vessels map[int]vesselState
 	dirty   map[int]struct{}
+	history []positionBatch
 }
 
 func newVesselCache() *vesselCache {
@@ -45,8 +46,8 @@ func (c *vesselCache) applyEvent(
 	}
 }
 
-// Builds a batch from pending positions and clears the pending set.
-func (c *vesselCache) takeBatch() (Batch, bool) {
+// Builds a batch from pending positions and saves it for new viewers.
+func (c *vesselCache) takeBatch(now time.Time) (Batch, bool) {
 	const coordinateScale = 1e6
 	if len(c.dirty) == 0 {
 		return Batch{}, false
@@ -68,11 +69,6 @@ func (c *vesselCache) takeBatch() (Batch, bool) {
 		batch.Positions = append(batch.Positions, position)
 	}
 	clear(c.dirty)
+	c.history = append(c.history, positionBatch{at: now, positions: batch.Positions})
 	return batch, true
-}
-
-// Clears vessel state and pending positions when the live session ends.
-func (c *vesselCache) reset() {
-	clear(c.vessels)
-	clear(c.dirty)
 }

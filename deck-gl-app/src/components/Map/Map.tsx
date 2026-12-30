@@ -18,6 +18,7 @@ import { useBasemap } from './useBasemap'
 import { useVoyages } from './useVoyages'
 
 import type { Dataset } from '../../types/Dataset'
+import type { VesselTrip } from '../../types/VesselTrip'
 
 type Props = {
     datasets: Dataset[]
@@ -31,6 +32,7 @@ type Props = {
 const HeatmapStyleUrl = 'https://styles.maptoolkit.org/dark.json'
 const LiveBounds: Dataset['bounds'] = [-2, 49.2, 3.6, 52.2]
 const MaptoolkitLogoUrl = 'https://docs.maptoolkit.org/images/maptoolkit-attribution.png'
+const NoVoyages: VesselTrip[] = []
 
 setWorkerUrl(workerUrl)
 
@@ -40,12 +42,12 @@ const Map = (props: Props) => {
     const [map, setMap] = useState<MapLibreMap | null>(null)
     const [playing, setPlaying] = useState(true)
     const { basemap, loading: basemapLoading, error: basemapError } = useBasemap()
-    const liveStatus = useLiveFeed(live)
+    const liveFeed = useLiveFeed(live)
     const voyageState = useVoyages(datasetId)
     const selectedDataset = datasets.find((d) => d.id === datasetId) ?? null
     const viewBounds = live ? LiveBounds : selectedDataset?.viewBounds ?? selectedDataset?.bounds
     const voyagesLoaded = voyageState.dataset?.id === datasetId
-    const voyages = voyagesLoaded ? voyageState.voyages : []
+    const voyages = voyagesLoaded ? voyageState.voyages : NoVoyages
     const datasetInfo = voyagesLoaded ? voyageState.datasetInfo : null
     const datasetLegend = voyagesLoaded ? voyageState.datasetLegend : []
     const loading = datasetsLoading || voyageState.loading || Boolean(
@@ -133,7 +135,7 @@ const Map = (props: Props) => {
                     info={datasetInfo}
                     loading={loading}
                     error={error}
-                    liveStatus={liveStatus}
+                    liveStatus={liveFeed?.status}
                 />
                 {!live && !heatmap && <MapLegendOverlay items={datasetLegend} />}
             </div>
@@ -143,6 +145,7 @@ const Map = (props: Props) => {
                     <VesselTripsOverlay
                         map={map}
                         voyages={voyages}
+                        liveVessels={liveFeed?.vessels}
                         playing={playing}
                         heatmap={heatmap}
                         trailLengthMultiplier={selectedDataset?.trailLengthMultiplier ?? 1}

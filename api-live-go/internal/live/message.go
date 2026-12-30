@@ -31,6 +31,7 @@ type VesselPosition struct {
 
 // Positions and their vessel and voyage details in one WebSocket message.
 type Batch struct {
+	Type      string               `json:"type,omitempty"`
 	Vessels   map[int]VesselStatic `json:"vessels"`
 	Voyages   map[int]VesselVoyage `json:"voyages"`
 	Positions []VesselPosition     `json:"positions"`

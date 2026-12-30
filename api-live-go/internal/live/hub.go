@@ -10,23 +10,26 @@ import (
 )
 
 type liveClient struct {
-	out chan []byte
+	history chan Batch
+	out     chan []byte
 }
 
 // Shares one AIS source and its position batches across connected clients.
 type Hub struct {
-	lookups lookups.Tables
-	join    chan *liveClient
-	leave   chan *liveClient
-	done    chan struct{}
+	lookups         lookups.Tables
+	historyDuration time.Duration
+	join            chan *liveClient
+	leave           chan *liveClient
+	done            chan struct{}
 }
 
-func NewHub(tables lookups.Tables) *Hub {
+func NewHub(tables lookups.Tables, historyDuration time.Duration) *Hub {
 	return &Hub{
-		lookups: tables,
-		join:    make(chan *liveClient),
-		leave:   make(chan *liveClient),
-		done:    make(chan struct{}),
+		lookups:         tables,
+		historyDuration: historyDuration,
+		join:            make(chan *liveClient),
+		leave:           make(chan *liveClient),
+		done:            make(chan struct{}),
 	}
 }
 
@@ -35,7 +38,7 @@ func (h *Hub) Done() <-chan struct{} {
 	return h.done
 }
 
-// Starts the source while clients are connected and publishes a batch on each tick.
+// Runs one AIS source for the lifetime of the hub and batches reports on each tick.
 func (h *Hub) Run(
 	ctx context.Context,
 	ticks <-chan time.Time,
@@ -46,42 +49,26 @@ func (h *Hub) Run(
 	// This goroutine owns the vessel state and the set of connected clients.
 	clients := make(map[*liveClient]struct{})
 	cache := newVesselCache()
-	var events chan []byte
-	var stopSource context.CancelFunc
-	var sourceDone chan struct{}
+	events := make(chan []byte, 32)
+	sourceDone := make(chan struct{})
+	go func() {
+		defer close(sourceDone)
+		source(ctx, events)
+	}()
+	defer func() {
+		for client := range clients {
+			close(client.out)
+		}
+		<-sourceDone
+	}()
 
 	for {
-		if len(clients) > 0 && sourceDone == nil && ctx.Err() == nil {
-			sourceCtx, cancel := context.WithCancel(ctx)
-			stopSource = cancel
-			events = make(chan []byte, 32)
-			sourceDone = make(chan struct{})
-			go func(events chan<- []byte, done chan struct{}) {
-				defer close(done)
-				source(sourceCtx, events)
-			}(events, sourceDone)
-		}
-		if len(clients) == 0 && stopSource != nil {
-			stopSource()
-			stopSource = nil
-			// Discard queued frames and vessel state for the ended session.
-			events = nil
-			cache.reset()
-		}
-
 		select {
 		case <-ctx.Done():
-			for client := range clients {
-				close(client.out)
-			}
-			if sourceDone != nil {
-				<-sourceDone
-			}
 			return
-		case <-sourceDone:
-			// Wait for the old socket to close before starting a new one.
-			sourceDone = nil
 		case client := <-h.join:
+			// Pending positions will arrive in the next live batch.
+			client.history <- cache.historyBatch(time.Now().Add(-h.historyDuration))
 			clients[client] = struct{}{}
 		case client := <-h.leave:
 			if _, exists := clients[client]; exists {
@@ -94,7 +81,9 @@ func (h *Hub) Run(
 				cache.applyEvent(event, h.lookups)
 			}
 		case <-ticks:
-			if batch, ok := cache.takeBatch(); ok {
+			now := time.Now()
+			cache.prune(now.Add(-h.historyDuration))
+			if batch, ok := cache.takeBatch(now); ok && len(clients) > 0 {
 				broadcast(clients, batch)
 			}
 		}

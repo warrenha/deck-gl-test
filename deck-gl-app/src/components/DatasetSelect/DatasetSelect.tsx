@@ -35,7 +35,7 @@ const DatasetSelect = (props: Props) => {
 
     return (
         <label className="dataset-select">
-            <span>{liveSourceId ? 'Data source' : 'Dataset'}</span>
+            <span>Dataset</span>
             <select value={sourceId ?? ''} onChange={(e) => props.onSourceChange(e.target.value)}>
                 {sourceId === null && <option value="" disabled>Select a source</option>}
                 {liveSourceId && <option value={liveSourceId}>Live</option>}

@@ -1,3 +1,5 @@
+import { StationaryReportMaxAge, StationarySpeedKnots, UnderwaySpeedKnots } from '../../../vesselMovement'
+
 import type { VesselTrip, VesselWaypoint } from '../../../types/VesselTrip'
 
 export type MovingTrack = {
@@ -14,10 +16,6 @@ export type StationaryTrack = {
     trip: VesselTrip
     reports: StationaryReport[]
 }
-
-const StationarySpeedKnots = 0.5
-const UnderwaySpeedKnots = 1
-export const StationaryReportMaxAge = 30 * 60
 
 const prepareReplayVoyages = (voyages: VesselTrip[]) => {
     const moving: MovingTrack[] = []

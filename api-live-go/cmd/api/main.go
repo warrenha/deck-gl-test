@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -35,11 +36,7 @@ func run() error {
 		return err
 	}
 
-	hub := live.NewHub(tables)
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	go hub.Run(ctx, ticker.C, config.openWaters.stream)
-
+	hub := live.NewHub(tables, config.historyDuration)
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/live/ws", hub)
 	server := &http.Server{
@@ -47,9 +44,18 @@ func run() error {
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	listener, err := net.Listen("tcp", server.Addr)
+	if err != nil {
+		return err
+	}
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	go hub.Run(ctx, ticker.C, config.openWaters.stream)
+
 	context.AfterFunc(ctx, func() { server.Close() })
-	log.Printf("go-live-api ready for %s at ws://%s/api/live/ws", config.openWaters.location, server.Addr)
-	err = server.ListenAndServe()
+	log.Printf("go-live-api ready for %s at ws://%s/api/live/ws with %s of history",
+		config.openWaters.location, listener.Addr(), config.historyDuration)
+	err = server.Serve(listener)
 	stop()
 	<-hub.Done()
 	if errors.Is(err, http.ErrServerClosed) {

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type openWatersConfig struct {
@@ -17,8 +18,9 @@ type openWatersConfig struct {
 }
 
 type appConfig struct {
-	openWaters  openWatersConfig
-	databaseURL string
+	openWaters      openWatersConfig
+	databaseURL     string
+	historyDuration time.Duration
 }
 
 func loadConfig() (appConfig, error) {
@@ -45,7 +47,18 @@ func loadConfig() (appConfig, error) {
 		return appConfig{}, errors.New("OPEN_WATERS_LOCATION_NAME is required; see .env.example")
 	}
 	config.bbox, err = parseBoundingBox(get("OPEN_WATERS_BBOX"))
-	return appConfig{openWaters: config, databaseURL: get("DATABASE_URL")}, err
+	if err != nil {
+		return appConfig{}, err
+	}
+
+	historyDuration := 30 * time.Minute
+	if value := get("LIVE_HISTORY_DURATION"); value != "" {
+		historyDuration, err = time.ParseDuration(value)
+		if err != nil || historyDuration <= 0 {
+			return appConfig{}, errors.New("LIVE_HISTORY_DURATION must be a positive duration such as 30m or 1h")
+		}
+	}
+	return appConfig{openWaters: config, databaseURL: get("DATABASE_URL"), historyDuration: historyDuration}, nil
 }
 
 func readEnvFile(path string) (map[string]string, error) {

@@ -6,14 +6,17 @@ import createLayer from './createLayer'
 import createStationaryLayer from './createStationaryLayer'
 import getTooltip from './getTooltip'
 import prepareReplayVoyages from './prepareReplayVoyages'
+import showLiveVessels from './showLiveVessels'
 import './VesselTripsOverlay.css'
 
 import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { LiveVessel } from '../../../types/LiveVessel'
 import type { VesselTrip } from '../../../types/VesselTrip'
 
 type Props = {
     map: MapLibreMap
     voyages: VesselTrip[]
+    liveVessels?: LiveVessel[]
     playing: boolean
     heatmap: boolean
     trailLengthMultiplier: number
@@ -37,7 +40,7 @@ const getTimeRange = (voyages: VesselTrip[]): [number, number] => {
 }
 
 const VesselTripsOverlay = (props: Props) => {
-    const { map, voyages, playing, heatmap, trailLengthMultiplier } = props
+    const { map, voyages, liveVessels, playing, heatmap, trailLengthMultiplier } = props
     const overlayRef = useRef<MapLibreOverlay | null>(null)
     const playingRef = useRef(playing)
 
@@ -59,6 +62,8 @@ const VesselTripsOverlay = (props: Props) => {
     useEffect(() => {
         const overlay = overlayRef.current
         if (!overlay) return
+
+        if (liveVessels) return showLiveVessels(overlay, liveVessels)
 
         if (heatmap) {
             overlay.setProps({
@@ -103,7 +108,7 @@ const VesselTripsOverlay = (props: Props) => {
         return () => {
             if (animationFrame !== undefined) cancelAnimationFrame(animationFrame)
         }
-    }, [heatmap, map, trailLengthMultiplier, voyages])
+    }, [heatmap, liveVessels, map, trailLengthMultiplier, voyages])
 
     return null
 }

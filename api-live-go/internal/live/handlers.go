@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 )
 
 // Upgrades an HTTP request and sends live batches until the client disconnects.
@@ -20,7 +21,10 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// ping and close frames and cancels this context when the socket closes.
 	ctx := conn.CloseRead(context.Background())
 
-	client := &liveClient{out: make(chan []byte, 1)}
+	client := &liveClient{
+		history: make(chan Batch, 1),
+		out:     make(chan []byte, 16),
+	}
 	select {
 	case h.join <- client:
 	case <-h.done:
@@ -34,6 +38,21 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case <-h.done:
 		}
 	}()
+
+	// Send the backlog before reading live batches queued during the write.
+	select {
+	case history := <-client.history:
+		writeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := wsjson.Write(writeCtx, conn, history)
+		cancel()
+		if err != nil {
+			return
+		}
+	case <-h.done:
+		return
+	case <-ctx.Done():
+		return
+	}
 
 	// Detect a lost browser connection even when there are no AIS updates.
 	ping := time.NewTicker(30 * time.Second)
