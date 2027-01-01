@@ -2,6 +2,14 @@ package lookups
 
 const DefaultVesselColor = "#808080"
 
+// Vessel metadata stored by the AIS collector.
+type VesselDetails struct {
+	Name     *string
+	IMO      *int
+	ShipType *int
+	Flag     *string
+}
+
 // The classification and color for an AIS ship type code.
 type VesselType struct {
 	Group       string

@@ -9,10 +9,11 @@ import (
 )
 
 type vesselState struct {
-	metadata VesselStatic
-	voyage   VesselVoyage
-	position VesselPosition
-	staticAt time.Time
+	metadata    VesselStatic
+	voyage      VesselVoyage
+	position    VesselPosition
+	staticAt    time.Time
+	lookupAfter time.Time
 }
 
 func (s *vesselState) apply(
@@ -54,15 +55,7 @@ func (s *vesselState) apply(
 			metadata.IMO = message.ImoNumber
 		}
 		if code := message.ShipType; code != nil && *code >= 0 && *code <= 99 {
-			metadata.ShipType = code
-			metadata.ShipTypeGroup = nil
-			metadata.ShipTypeDescription = nil
-			metadata.Color = lookups.DefaultVesselColor
-			if kind, ok := types[*code]; ok {
-				metadata.ShipTypeGroup = &kind.Group
-				metadata.ShipTypeDescription = &kind.Description
-				metadata.Color = kind.Color
-			}
+			s.setShipType(code, types)
 		}
 		if name := strings.TrimSpace(message.Name); name != "" {
 			metadata.Name = &name
@@ -83,6 +76,18 @@ func (s *vesselState) apply(
 		}
 	}
 	return true
+}
+
+func (s *vesselState) setShipType(code *int, types map[int]lookups.VesselType) {
+	s.metadata.ShipType = code
+	s.metadata.ShipTypeGroup = nil
+	s.metadata.ShipTypeDescription = nil
+	s.metadata.Color = lookups.DefaultVesselColor
+	if kind, ok := types[*code]; ok {
+		s.metadata.ShipTypeGroup = &kind.Group
+		s.metadata.ShipTypeDescription = &kind.Description
+		s.metadata.Color = kind.Color
+	}
 }
 
 func aisCoordinates(lat, lon *float64) ([2]float64, bool) {

@@ -13,14 +13,14 @@ import (
 // Holds vessel state, pending positions, and recent completed batches.
 type vesselCache struct {
 	vessels map[int]vesselState
-	dirty   map[int]struct{}
+	dirty   map[int]bool // True when the position also needs saving to history.
 	history []positionBatch
 }
 
 func newVesselCache() *vesselCache {
 	return &vesselCache{
 		vessels: make(map[int]vesselState),
-		dirty:   make(map[int]struct{}),
+		dirty:   make(map[int]bool),
 	}
 }
 
@@ -43,11 +43,20 @@ func (c *vesselCache) applyEvent(
 	}
 	c.vessels[mmsi] = state
 	if state.position != previousPosition {
-		c.dirty[mmsi] = struct{}{}
+		c.dirty[mmsi] = true
+	} else if event.MsgType == ais.ShipStaticData && !state.position.ObservedAt.IsZero() {
+		c.markMetadataDirty(mmsi)
 	}
 }
 
-// Builds a batch from pending positions and saves it for new viewers.
+// Schedules metadata for broadcast alongside its last known position.
+func (c *vesselCache) markMetadataDirty(mmsi int) {
+	if _, pending := c.dirty[mmsi]; !pending {
+		c.dirty[mmsi] = false
+	}
+}
+
+// Builds a batch and saves new positions for future viewers.
 func (c *vesselCache) takeBatch(now time.Time) (Batch, bool) {
 	const coordinateScale = 1e6
 	if len(c.dirty) == 0 {
@@ -58,6 +67,7 @@ func (c *vesselCache) takeBatch(now time.Time) (Batch, bool) {
 		Voyages:   make(map[int]VesselVoyage, len(c.dirty)),
 		Positions: make([]VesselPosition, 0, len(c.dirty)),
 	}
+	var history []VesselPosition
 	for _, mmsi := range slices.Sorted(maps.Keys(c.dirty)) {
 		state := c.vessels[mmsi]
 		batch.Vessels[mmsi] = state.metadata
@@ -68,8 +78,13 @@ func (c *vesselCache) takeBatch(now time.Time) (Batch, bool) {
 		}
 		position.ObservedAt = position.ObservedAt.Truncate(time.Millisecond)
 		batch.Positions = append(batch.Positions, position)
+		if c.dirty[mmsi] {
+			history = append(history, position)
+		}
 	}
 	clear(c.dirty)
-	c.history = append(c.history, positionBatch{at: now, positions: batch.Positions})
+	if len(history) > 0 {
+		c.history = append(c.history, positionBatch{at: now, positions: history})
+	}
 	return batch, true
 }

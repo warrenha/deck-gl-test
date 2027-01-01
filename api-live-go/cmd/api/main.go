@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/warrenha/deck-gl-test/api-live-go/internal/live"
 	"github.com/warrenha/deck-gl-test/api-live-go/internal/lookups"
 )
@@ -31,12 +33,19 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	tables, err := loadLookupTables(ctx, config.databaseURL)
+	pool, err := lookups.OpenPostgres(ctx, config.databaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	tables, err := loadLookupTables(ctx, pool)
 	if err != nil {
 		return err
 	}
 
-	hub := live.NewHub(tables, config.historyDuration)
+	hub := live.NewHub(tables, config.historyDuration, func(ctx context.Context, mmsi int) (lookups.VesselDetails, error) {
+		return lookups.QueryVessel(ctx, pool, mmsi)
+	})
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/live/ws", hub)
 	server := &http.Server{
@@ -66,11 +75,11 @@ func run() error {
 
 func loadLookupTables(
 	ctx context.Context,
-	databaseURL string,
+	pool *pgxpool.Pool,
 ) (lookups.Tables, error) {
 	loadCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	tables, err := lookups.LoadFromPostgres(loadCtx, databaseURL)
+	tables, err := lookups.LoadFromPostgres(loadCtx, pool)
 	if err != nil {
 		return lookups.Tables{}, err
 	}

@@ -17,15 +17,17 @@ type liveClient struct {
 // Shares one AIS source and its position batches across connected clients.
 type Hub struct {
 	lookups         lookups.Tables
+	lookupVessel    vesselLookup
 	historyDuration time.Duration
 	join            chan *liveClient
 	leave           chan *liveClient
 	done            chan struct{}
 }
 
-func NewHub(tables lookups.Tables, historyDuration time.Duration) *Hub {
+func NewHub(tables lookups.Tables, historyDuration time.Duration, lookupVessel vesselLookup) *Hub {
 	return &Hub{
 		lookups:         tables,
+		lookupVessel:    lookupVessel,
 		historyDuration: historyDuration,
 		join:            make(chan *liveClient),
 		leave:           make(chan *liveClient),
@@ -50,6 +52,13 @@ func (h *Hub) Run(
 	clients := make(map[*liveClient]struct{})
 	cache := newVesselCache()
 	events := make(chan []byte, 32)
+	requests := make(chan int, 32)
+	results := make(chan vesselLookupResult)
+	lookupDone := make(chan struct{})
+	go func() {
+		defer close(lookupDone)
+		runVesselLookups(ctx, h.lookupVessel, requests, results)
+	}()
 	sourceDone := make(chan struct{})
 	go func() {
 		defer close(sourceDone)
@@ -60,6 +69,7 @@ func (h *Hub) Run(
 			close(client.out)
 		}
 		<-sourceDone
+		<-lookupDone
 	}()
 
 	for {
@@ -79,7 +89,12 @@ func (h *Hub) Run(
 			event, ok := ais.Decode(frame)
 			if ok {
 				cache.applyEvent(event, h.lookups)
+				if event.MsgType == ais.PositionReport {
+					cache.queueVesselLookup(event.MMSI, time.Now(), requests)
+				}
 			}
+		case result := <-results:
+			cache.applyVesselLookup(result, time.Now(), h.lookups.Types)
 		case <-ticks:
 			now := time.Now()
 			cache.prune(now.Add(-h.historyDuration))
