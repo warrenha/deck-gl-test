@@ -4,7 +4,7 @@ import type { LiveVessel } from './types/LiveVessel'
 
 type Report = Omit<LiveVessel, 'timestamp' | 'lastStationaryAt' | 'waypoints'>
 
-export const LiveTrailSeconds = 5 * 60
+export const LiveTrailSeconds = 15 * 60
 const TrailWindow = LiveTrailSeconds * 1_000
 const StationaryWindow = StationaryReportMaxAge * 1_000
 const MaxWaypoints = LiveTrailSeconds + 1
@@ -15,7 +15,12 @@ export const liveVesselExpiresAt = (v: LiveVessel): number => v.lastStationaryAt
 
 export const updateLiveTrack = (report: Report, previous: LiveVessel | undefined): LiveVessel | undefined => {
     const timestamp = Date.parse(report.position.observedAt)
+    if (previous?.position.fromStatic && !report.position.fromStatic) previous = undefined
     if (!Number.isFinite(timestamp) || (previous && timestamp < previous.timestamp)) return
+    if (report.position.fromStatic) {
+        if (previous && !previous.position.fromStatic) return
+        return { ...report, timestamp, waypoints: [] }
+    }
 
     const previousStop = previous?.lastStationaryAt
     const recentStop = previousStop !== undefined && timestamp - previousStop < StationaryWindow

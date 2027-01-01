@@ -1,4 +1,4 @@
-import { ScatterplotLayer, TripsLayer } from 'deck.gl'
+import { ScatterplotLayer, TextLayer, TripsLayer } from 'deck.gl'
 
 import { LiveTrailSeconds, liveVesselExpiresAt } from '../../../liveTracks'
 import { getVesselTooltip } from './getTooltip'
@@ -6,6 +6,9 @@ import getVesselColor from './getVesselColor'
 
 import type { MapLibreOverlay, PickingInfo } from 'deck.gl'
 import type { LiveVessel } from '../../../types/LiveVessel'
+
+const PositionMarker = '■'
+const MarkerCharacterSet = [PositionMarker]
 
 const hasTrail = (v: LiveVessel): boolean => {
     const first = v.waypoints[0]?.coordinates
@@ -19,12 +22,9 @@ const markerAlpha = (v: LiveVessel, now: number): number => {
 }
 
 const showLiveVessels = (overlay: MapLibreOverlay, vessels: LiveVessel[]) => {
-    const trails: LiveVessel[] = []
-    const markers: LiveVessel[] = []
-    for (const v of vessels) {
-        if (hasTrail(v)) trails.push(v)
-        else markers.push(v)
-    }
+    const trails = vessels.filter(hasTrail)
+    const moving = vessels.filter((v) => v.lastStationaryAt === undefined)
+    const stationary = vessels.filter((v) => v.lastStationaryAt !== undefined)
     const expiresAt = vessels.reduce((latest, v) => Math.max(latest, liveVesselExpiresAt(v)), 0)
     const timeOrigin = Date.now()
     // TripsLayer stores timestamps as float32, so use seconds relative to this batch.
@@ -56,16 +56,23 @@ const showLiveVessels = (overlay: MapLibreOverlay, vessels: LiveVessel[]) => {
                 pickable: true
             }),
             new ScatterplotLayer<LiveVessel>({
-                id: 'live-vessel-markers',
-                data: markers.filter((v) => now < liveVesselExpiresAt(v)),
+                id: 'live-stationary-vessels',
+                data: stationary.filter((v) => now < liveVesselExpiresAt(v)),
                 getPosition: (v) => v.position.coordinates,
-                getFillColor: (v) => [...getVesselColor(v), v.lastStationaryAt === undefined ? 0 : markerAlpha(v, now)],
-                getLineColor: (v) => [...getVesselColor(v), v.lastStationaryAt === undefined ? markerAlpha(v, now) : 0],
-                getLineWidth: 1.5,
-                getRadius: (v) => v.lastStationaryAt === undefined ? 3.5 : 2.5,
-                lineWidthUnits: 'pixels',
+                getFillColor: (v) => [...getVesselColor(v), markerAlpha(v, now)],
+                getRadius: 2.5,
                 radiusUnits: 'pixels',
-                stroked: true,
+                pickable: true
+            }),
+            new TextLayer<LiveVessel>({
+                id: 'live-vessel-positions',
+                data: moving.filter((v) => now < liveVesselExpiresAt(v)),
+                characterSet: MarkerCharacterSet,
+                getText: () => PositionMarker,
+                getPosition: (v) => v.position.coordinates,
+                getColor: getVesselColor,
+                getSize: 8,
+                sizeUnits: 'pixels',
                 pickable: true
             })
         ] })

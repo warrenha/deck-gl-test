@@ -37,11 +37,12 @@ func (c *vesselCache) applyEvent(
 		state.metadata.Color = lookups.DefaultVesselColor
 		state.voyage.MMSI = mmsi
 	}
+	previousPosition := state.position
 	if !state.apply(event, tables.Types) {
 		return
 	}
 	c.vessels[mmsi] = state
-	if event.MsgType == ais.PositionReport {
+	if state.position != previousPosition {
 		c.dirty[mmsi] = struct{}{}
 	}
 }

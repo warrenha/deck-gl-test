@@ -27,6 +27,7 @@ type VesselPosition struct {
 	SpeedOverGroundKnots *float64   `json:"speedOverGroundKnots"`
 	CourseOverGround     *float64   `json:"courseOverGround"`
 	ObservedAt           time.Time  `json:"observedAt"`
+	FromStatic           bool       `json:"fromStatic,omitempty"`
 }
 
 // Positions and their vessel and voyage details in one WebSocket message.

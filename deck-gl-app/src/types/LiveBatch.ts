@@ -19,5 +19,6 @@ export type LiveBatch = {
         speedOverGroundKnots: number | null
         courseOverGround: number | null
         observedAt: string
+        fromStatic?: boolean
     }[]
 }

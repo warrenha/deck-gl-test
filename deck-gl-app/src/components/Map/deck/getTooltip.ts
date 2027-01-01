@@ -29,6 +29,13 @@ const ReportTimeFormatter = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC'
 })
 
+const formatReportTime = (observedAt: string): string => {
+    const reportTime = new Date(observedAt)
+    const age = Math.max(0, Math.floor((Date.now() - reportTime.getTime()) / 1_000))
+    const ageLabel = age < 60 ? `${age} s ago` : `${Math.floor(age / 60)} min ago`
+    return `${ReportTimeFormatter.format(reportTime)} UTC (${ageLabel})`
+}
+
 const getCurrentSpeed = (trip: VesselTrip, currentTime: number): number | null => {
     let speed: number | null = null
 
@@ -63,7 +70,7 @@ export const getVesselTooltip = (vessel: VesselDetails, speed: number | null, ob
     if (vessel.shipTypeGroup) fields.push(getFieldHtml('Group', vessel.shipTypeGroup))
     if (vessel.destination) fields.push(getFieldHtml('Destination', vessel.destination))
     if (speed !== null) fields.push(getFieldHtml('Speed', `${speed.toFixed(1)} kn`))
-    if (observedAt) fields.push(getFieldHtml('Last report', `${ReportTimeFormatter.format(new Date(observedAt))} UTC`))
+    if (observedAt) fields.push(getFieldHtml('Last report', formatReportTime(observedAt)))
 
     return {
         html: `

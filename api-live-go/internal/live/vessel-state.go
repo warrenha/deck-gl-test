@@ -30,17 +30,20 @@ func (s *vesselState) apply(
 		if lon == nil {
 			lon = message.Longitude
 		}
-		if lat == nil || lon == nil || *lat < -90 || *lat > 90 || *lon < -180 || *lon > 180 {
+		coordinates, valid := aisCoordinates(lat, lon)
+		if !valid {
 			return false
 		}
-		if !event.Time.After(position.ObservedAt) {
+		if !position.FromStatic && !event.Time.After(position.ObservedAt) {
 			return false
 		}
-		position.MMSI = event.MMSI
-		position.Coordinates = [2]float64{*lon, *lat}
-		position.SpeedOverGroundKnots = aisNumber(message.Speed, 102.3)
-		position.CourseOverGround = aisNumber(message.Course, 360)
-		position.ObservedAt = event.Time.UTC()
+		*position = VesselPosition{
+			MMSI:                 event.MMSI,
+			Coordinates:          coordinates,
+			SpeedOverGroundKnots: aisNumber(message.Speed, 102.3),
+			CourseOverGround:     aisNumber(message.Course, 360),
+			ObservedAt:           event.Time.UTC(),
+		}
 	case ais.ShipStaticData:
 		if !event.Time.After(s.staticAt) {
 			return false
@@ -68,8 +71,25 @@ func (s *vesselState) apply(
 			s.voyage.Destination = &destination
 		}
 		s.staticAt = event.Time
+		if s.position.ObservedAt.IsZero() || s.position.FromStatic {
+			if coordinates, valid := aisCoordinates(event.Lat, event.Lon); valid {
+				s.position = VesselPosition{
+					MMSI:        event.MMSI,
+					Coordinates: coordinates,
+					ObservedAt:  event.Time.UTC(),
+					FromStatic:  true,
+				}
+			}
+		}
 	}
 	return true
+}
+
+func aisCoordinates(lat, lon *float64) ([2]float64, bool) {
+	if lat == nil || lon == nil || *lat < -90 || *lat > 90 || *lon < -180 || *lon > 180 {
+		return [2]float64{}, false
+	}
+	return [2]float64{*lon, *lat}, true
 }
 
 func aisNumber(value *float64, limit float64) *float64 {

@@ -66,10 +66,10 @@ export const useLiveFeed = (enabled: boolean): State | undefined => {
                 const visible: LiveVessel[] = []
                 for (const [mmsi, vessel] of vessels) {
                     if (now >= liveVesselExpiresAt(vessel)) vessels.delete(mmsi)
-                    else if (vessel.shipTypeGroup) visible.push(vessel)
+                    else visible.push(vessel)
                 }
                 setState({
-                    status: visible.length ? 'Live' : 'Waiting for vessel details…',
+                    status: visible.length ? 'Live' : 'Waiting for AIS reports…',
                     vessels: visible
                 })
             }

@@ -56,8 +56,8 @@ runs on another host.
 To try the Live data source in Vite, run `pnpm dev:api`, `./api-live-go/scripts/run-live-api.sh`, and `pnpm dev:app`
 in separate terminals on the same machine. The TypeScript API supplies the basemap and saved datasets on port `3001`.
 The [Go live API](api-live-go/README.md) supplies the WebSocket on port `8081`. In the Vite app, select **Live** to
-open the English Channel map. Once a vessel's type group is known, its live reports appear in the color from the API.
-Moving vessels leave five-minute fading trails. Near-stationary vessels appear as dots.
+open the English Channel map. Class A vessels appear in grey until their type is known, then use the color from the API.
+Moving vessels leave 15-minute fading trails with a square at the last reported position. Near-stationary vessels appear as dots.
 
 The active basemap, initial bounds, padding, MapLibre paint/layout overrides, and hidden layer IDs are stored in
 `app.basemap`. Apply migration `007_create_basemap.sql`, followed by `010_add_basemap_hide_layers.sql`, before starting this
